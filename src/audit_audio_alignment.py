@@ -1,9 +1,9 @@
 import os
 import pandas as pd
 import soundfile as sf
+from config import DATA_DIR
 
 
-DATA_DIR = r".\data\sep28k"
 AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 
 FILES = [

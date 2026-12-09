@@ -2,8 +2,9 @@ import os
 import random
 import pandas as pd
 import soundfile as sf
+from config import DATA_DIR
 
-BASE = r".\data\sep28k"
+BASE = DATA_DIR
 OUT = os.path.join(BASE, "audit_samples")
 os.makedirs(OUT, exist_ok=True)
 

@@ -10,9 +10,10 @@ from sklearn.metrics import (
 )
 
 from transformers import HubertModel
+import audio_io
+from config import DATA_DIR, attn_implementation, get_device
 
 
-DATA_DIR = r".\data\sep28k"
 AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 CHECKPOINT = os.path.join(DATA_DIR, "hubert_baseline.pt")
 TEST_CSV = os.path.join(DATA_DIR, "test_audio.csv")
@@ -28,7 +29,7 @@ LABELS = [
 
 LABEL_TO_ID = {label: i for i, label in enumerate(LABELS)}
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = get_device()
 SAMPLE_RATE = 16000
 CLIP_SAMPLES = 48000
 
@@ -54,7 +55,7 @@ class SEP28KDataset(torch.utils.data.Dataset):
             f"{int(epid)}.wav"
         )
 
-        waveform, sr = torchaudio.load(wav_path)
+        waveform, sr = audio_io.load(wav_path)
 
         if sr != SAMPLE_RATE:
             waveform = torchaudio.functional.resample(
@@ -101,7 +102,8 @@ class HubertClassifier(nn.Module):
         super().__init__()
 
         self.encoder = HubertModel.from_pretrained(
-            "facebook/hubert-base-ls960"
+            "facebook/hubert-base-ls960",
+            attn_implementation=attn_implementation(),
         )
 
         for param in self.encoder.parameters():

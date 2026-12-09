@@ -32,7 +32,7 @@ seed-vc/
 *.onnx
 
 # Dataset and generated data
-data/sep28k/
+data/
 sep28k/
 
 # Temporary files

@@ -1,7 +1,8 @@
 import pandas as pd
 import re
+from config import DATA_DIR
 
-PATH = r".\data\sep28k\transcript_error_audit.csv"
+PATH = DATA_DIR / "transcript_error_audit.csv"
 
 df = pd.read_csv(PATH)
 df["transcript"] = df["transcript"].fillna("").astype(str)
@@ -97,7 +98,7 @@ if len(chars):
 else:
     print("None")
 
-OUTPUT = r".\data\sep28k\transcript_features_60.csv"
+OUTPUT = DATA_DIR / "transcript_features_60.csv"
 df.to_csv(OUTPUT, index=False)
 
 print("\nSaved:")

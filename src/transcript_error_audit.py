@@ -6,9 +6,10 @@ import torchaudio
 from pathlib import Path
 from transformers import HubertModel
 from asr import ASR
+import audio_io
+from config import DATA_DIR, attn_implementation, get_device
 
 
-DATA_DIR = r".\data\sep28k"
 AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 TEST_CSV = os.path.join(DATA_DIR, "test_audio.csv")
 CHECKPOINT = os.path.join(DATA_DIR, "hubert_weighted.pt")
@@ -26,7 +27,7 @@ LABELS = [
 LABEL_TO_ID = {label: i for i, label in enumerate(LABELS)}
 ID_TO_LABEL = {i: label for i, label in enumerate(LABELS)}
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = get_device()
 SAMPLE_RATE = 16000
 CLIP_SAMPLES = 48000
 
@@ -36,7 +37,8 @@ class HubertClassifier(nn.Module):
         super().__init__()
 
         self.encoder = HubertModel.from_pretrained(
-            "facebook/hubert-base-ls960"
+            "facebook/hubert-base-ls960",
+            attn_implementation=attn_implementation(),
         )
 
         for param in self.encoder.parameters():
@@ -67,7 +69,7 @@ def load_clip(row):
         f'{int(row["EpId"])}.wav'
     )
 
-    waveform, sr = torchaudio.load(wav_path)
+    waveform, sr = audio_io.load(wav_path)
 
     if sr != SAMPLE_RATE:
         waveform = torchaudio.functional.resample(
@@ -156,7 +158,7 @@ def main():
                     Path(DATA_DIR) / "_audit_temp_clip.wav"
                 )
 
-                torchaudio.save(
+                audio_io.save(
                     str(temp_path),
                     clip.unsqueeze(0).cpu(),
                     SAMPLE_RATE,

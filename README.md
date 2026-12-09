@@ -10,7 +10,7 @@ The project has completed SEP-28k dataset preparation, episode-level train/valid
 
 ## Current Best Acoustic Model
 
-The current strongest acoustic model is a frozen acebook/hubert-base-ls960 encoder with mean pooling and a lightweight classifier.
+The current strongest acoustic model is a frozen `facebook/hubert-base-ls960` encoder with mean pooling and a lightweight classifier.
 
 - Accuracy: **63.89%**
 - Macro Precision: **55.16%**
@@ -64,11 +64,50 @@ Seed-VC has been tested for speaker-identity-preserving speech reconstruction. I
 
 Seed-VC repositories, model weights, audio, datasets, and virtual environments are intentionally excluded from this repository.
 
+## Setup
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+Scripts run on Windows, macOS and Linux. The device is picked automatically
+(CUDA, then Apple Silicon MPS, then CPU); set `FLUENCY_DEVICE=cpu` to override.
+
+Run every script from the repository root:
+
+```bash
+python src/evaluate_hubert.py        # evaluate the saved HuBERT baseline on test_audio.csv
+python src/hubert_baseline.py        # retrain the HuBERT baseline (overwrites hubert_baseline.pt)
+```
+
+## Data Layout
+
+Data, audio and checkpoints are not in git. Place them like this
+(or point `FLUENCY_DATA_DIR` at a folder with the same contents):
+
+```text
+Fluency-AI/
+├── data/
+│   └── sep28k/                      # DATA_DIR
+│       ├── train.csv, val.csv, test.csv
+│       ├── train_audio.csv, val_audio.csv, test_audio.csv
+│       ├── audio/
+│       │   └── <Show>/<EpId>.wav    # e.g. audio/HeStutters/0.wav
+│       ├── hubert_baseline.pt       # checkpoints sit next to the manifests
+│       └── ...other *.pt, asr_features_*.csv
+├── sep28k/                          # raw SEP-28k release (only for sep28k_prepare.py)
+│   ├── SEP-28k_labels.csv
+│   └── SEP-28k_episodes.csv
+└── seed-vc/                         # optional, Seed-VC repo (asr.py demo audio)
+```
+
 ## Repository Structure
 
-`	ext
+```text
 Fluency-AI/
 ├── src/
+│   ├── config.py      (shared paths + device selection)
+│   ├── audio_io.py    (WAV loading via soundfile)
 │   ├── ASR and feature extraction
 │   ├── SEP-28k preparation and auditing
 │   ├── CNN baseline
@@ -79,9 +118,10 @@ Fluency-AI/
 ├── check_audio_coverage.py
 ├── inspect_audio.py
 ├── make_audio_manifests.py
+├── requirements.txt
 ├── .gitignore
 └── README.md
-`
+```
 
 ## Important Files
 

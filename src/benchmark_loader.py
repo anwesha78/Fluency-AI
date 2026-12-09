@@ -2,10 +2,11 @@ import os
 import time
 import pandas as pd
 import torch
-import torchaudio
 import torch.nn as nn
 
-DATA_DIR = r".\data\sep28k"
+import audio_io
+from config import DATA_DIR
+
 AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 
 df = pd.read_csv(os.path.join(DATA_DIR, "train_audio.csv"))
@@ -36,7 +37,7 @@ class CachedLoader:
             epid + ".wav",
         )
 
-        waveform, sr = torchaudio.load(wav_path)
+        waveform, sr = audio_io.load(wav_path)
 
         self.cache[key] = (waveform, sr)
 
@@ -86,7 +87,7 @@ for i in range(100):
         epid + ".wav",
     )
 
-    waveform, sr = torchaudio.load(wav_path)
+    waveform, sr = audio_io.load(wav_path)
 
     start_sample = int(row["Start"])
     stop_sample = int(row["Stop"])

@@ -3,10 +3,11 @@ from pathlib import Path
 import soundfile as sf
 from transformers import pipeline
 
+from config import PROJECT_ROOT, get_device
+
 
 MODEL_NAME = "openai/whisper-small"
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_AUDIO = (
     PROJECT_ROOT
     / "seed-vc"
@@ -21,9 +22,9 @@ class ASR:
         self.model = pipeline(
             "automatic-speech-recognition",
             model=MODEL_NAME,
-            device=0,
+            device=get_device(),
             model_kwargs={"attn_implementation": "eager"},
-)
+        )
 
     def transcribe(self, audio_path: str | Path):
         audio_path = Path(audio_path)

@@ -1,17 +1,13 @@
-from pathlib import Path
 import argparse
 import time
 
 import numpy as np
 import pandas as pd
-import torchaudio
 
-from src.asr import ASR
-from src.asr_features import extract_asr_features
-
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = PROJECT_ROOT / "data" / "sep28k"
+from asr import ASR
+from asr_features import extract_asr_features
+import audio_io
+from config import DATA_DIR
 
 
 FEATURE_COLUMNS = [
@@ -37,7 +33,7 @@ def load_clip(row):
     start = int(row["Start"])
     stop = int(row["Stop"])
 
-    audio, sr = torchaudio.load(
+    audio, sr = audio_io.load(
         str(wav_path),
         frame_offset=start,
         num_frames=stop - start,
@@ -111,7 +107,7 @@ def main():
 
             tmp_path = DATA_DIR / "_tmp_asr_clip.wav"
 
-            torchaudio.save(
+            audio_io.save(
                 str(tmp_path),
                 audio.unsqueeze(0),
                 sr,

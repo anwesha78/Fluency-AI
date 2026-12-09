@@ -1,12 +1,12 @@
-from pathlib import Path
 
 import pandas as pd
 from sklearn.model_selection import GroupShuffleSplit
 
+from config import DATA_DIR, RAW_SEP28K_DIR
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-SEP28K_DIR = PROJECT_ROOT / "sep28k"
-OUTPUT_DIR = PROJECT_ROOT / "data" / "sep28k"
+
+SEP28K_DIR = RAW_SEP28K_DIR
+OUTPUT_DIR = DATA_DIR
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 

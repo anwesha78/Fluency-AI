@@ -10,11 +10,12 @@ from sklearn.metrics import (
 )
 
 from transformers import Wav2Vec2Model
+import audio_io
+from config import DATA_DIR, attn_implementation, get_device
 
 
-DATA_DIR = r".\data\sep28k"
 AUDIO_DIR = os.path.join(DATA_DIR, "audio")
-CHECKPOINT = os.path.join(DATA_DIR, "wav2vec2_baseline.pt")
+CHECKPOINT = os.path.join(DATA_DIR, "wav2vec2_weighted.pt")
 TEST_CSV = os.path.join(DATA_DIR, "test_audio.csv")
 
 LABELS = [
@@ -28,7 +29,7 @@ LABELS = [
 
 LABEL_TO_ID = {label: i for i, label in enumerate(LABELS)}
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = get_device()
 SAMPLE_RATE = 16000
 CLIP_SAMPLES = 48000
 
@@ -54,7 +55,7 @@ class SEP28KDataset(torch.utils.data.Dataset):
             f"{int(epid)}.wav"
         )
 
-        waveform, sr = torchaudio.load(wav_path)
+        waveform, sr = audio_io.load(wav_path)
 
         if sr != SAMPLE_RATE:
             waveform = torchaudio.functional.resample(
@@ -101,7 +102,8 @@ class Wav2Vec2Classifier(nn.Module):
         super().__init__()
 
         self.encoder = Wav2Vec2Model.from_pretrained(
-            "facebook/wav2vec2-base"
+            "facebook/wav2vec2-base",
+            attn_implementation=attn_implementation(),
         )
 
         for param in self.encoder.parameters():
@@ -188,7 +190,7 @@ def main():
         )
     ) / len(all_targets)
 
-    print("\n=== Wav2Vec2 Test Evaluation ===")
+    print("\n=== Wav2Vec2 Weighted Test Evaluation ===")
     print(f"Accuracy: {accuracy:.4f}")
 
     print("\nClassification report:")

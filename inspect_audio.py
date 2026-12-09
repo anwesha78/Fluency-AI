@@ -1,11 +1,12 @@
 import pandas as pd
 import os
 from scipy.io import wavfile
+from src.config import AUDIO_DIR, DATA_DIR
 
-df = pd.read_csv(r".\data\sep28k\train_audio.csv")
+df = pd.read_csv(DATA_DIR / "train_audio.csv")
 rows = df.sample(20, random_state=42)
 
-base = r".\data\sep28k\audio"
+base = AUDIO_DIR
 
 rates = []
 channels = []

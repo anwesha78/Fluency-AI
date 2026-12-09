@@ -3,8 +3,9 @@ import pandas as pd
 import torch
 import torch.nn as nn
 import torchaudio
+import audio_io
+from config import DATA_DIR, get_device
 
-DATA_DIR = r".\data\sep28k"
 AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 CHECKPOINT = os.path.join(DATA_DIR, "baseline_cnn.pt")
 
@@ -52,7 +53,7 @@ class SEP28KDataset(torch.utils.data.Dataset):
             epid + ".wav",
         )
 
-        waveform, sr = torchaudio.load(wav_path)
+        waveform, sr = audio_io.load(wav_path)
 
         if sr != 16000:
             raise RuntimeError(
@@ -148,7 +149,7 @@ def evaluate(model, loader, device, criterion):
 
 
 def main():
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = get_device()
 
     print("Device:", device)
 

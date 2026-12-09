@@ -6,9 +6,10 @@ import torchaudio
 
 from torch.utils.data import DataLoader, Dataset
 from transformers import HubertModel
+import audio_io
+from config import DATA_DIR, attn_implementation, get_device
 
 
-DATA_DIR = r".\data\sep28k"
 AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 
 TRAIN_CSV = os.path.join(DATA_DIR, "train_audio.csv")
@@ -26,7 +27,7 @@ LABELS = [
 
 LABEL_TO_ID = {label: i for i, label in enumerate(LABELS)}
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = get_device()
 
 SAMPLE_RATE = 16000
 
@@ -73,7 +74,7 @@ class SEP28KContextDataset(Dataset):
                 f"Audio file not found: {wav_path}"
             )
 
-        waveform, sr = torchaudio.load(wav_path)
+        waveform, sr = audio_io.load(wav_path)
 
         if sr != SAMPLE_RATE:
             waveform = torchaudio.functional.resample(
@@ -160,7 +161,8 @@ class HubertContextClassifier(nn.Module):
         super().__init__()
 
         self.encoder = HubertModel.from_pretrained(
-            "facebook/hubert-base-ls960"
+            "facebook/hubert-base-ls960",
+            attn_implementation=attn_implementation(),
         )
 
         # Frozen pretrained HuBERT.

@@ -6,9 +6,10 @@ import torchaudio
 
 from torch.utils.data import Dataset, DataLoader
 from transformers import Wav2Vec2Model
+import audio_io
+from config import DATA_DIR, attn_implementation, get_device
 
 
-DATA_DIR = r".\data\sep28k"
 AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 CHECKPOINT = os.path.join(DATA_DIR, "wav2vec2_multilayer.pt")
 
@@ -26,7 +27,7 @@ LABELS = [
 
 LABEL_TO_ID = {label: i for i, label in enumerate(LABELS)}
 
-DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+DEVICE = get_device()
 SAMPLE_RATE = 16000
 CLIP_SAMPLES = 48000
 
@@ -52,7 +53,7 @@ class SEP28KDataset(Dataset):
             f"{int(epid)}.wav"
         )
 
-        waveform, sr = torchaudio.load(wav_path)
+        waveform, sr = audio_io.load(wav_path)
 
         if sr != SAMPLE_RATE:
             waveform = torchaudio.functional.resample(
@@ -99,7 +100,8 @@ class Wav2Vec2Classifier(nn.Module):
         super().__init__()
 
         self.encoder = Wav2Vec2Model.from_pretrained(
-            "facebook/wav2vec2-base", output_hidden_states=True
+            "facebook/wav2vec2-base", output_hidden_states=True,
+            attn_implementation=attn_implementation(),
         )
 
         for param in self.encoder.parameters():

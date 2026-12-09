@@ -4,8 +4,9 @@ import torch
 import torch.nn as nn
 import torchaudio
 from sklearn.metrics import classification_report, confusion_matrix
+import audio_io
+from config import DATA_DIR, get_device
 
-DATA_DIR = r".\data\sep28k"
 AUDIO_DIR = os.path.join(DATA_DIR, "audio")
 CHECKPOINT = os.path.join(DATA_DIR, "baseline_cnn.pt")
 
@@ -44,7 +45,7 @@ class SEP28KDataset(torch.utils.data.Dataset):
             str(row["EpId"]).strip() + ".wav",
         )
 
-        waveform, sr = torchaudio.load(wav_path)
+        waveform, sr = audio_io.load(wav_path)
 
         start = int(row["Start"])
         stop = int(row["Stop"])
@@ -96,7 +97,7 @@ class SmallCNN(nn.Module):
 
 
 def main():
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = get_device()
 
     checkpoint = torch.load(
         CHECKPOINT,

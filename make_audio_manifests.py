@@ -1,11 +1,12 @@
 import pandas as pd
 import os
+from src.config import AUDIO_DIR, DATA_DIR
 
-base = r".\data\sep28k\audio"
+base = AUDIO_DIR
 
 for name in ["train", "val", "test"]:
-    src = rf".\data\sep28k\{name}.csv"
-    dst = rf".\data\sep28k\{name}_audio.csv"
+    src = DATA_DIR / f"{name}.csv"
+    dst = DATA_DIR / f"{name}_audio.csv"
 
     df = pd.read_csv(src)
 

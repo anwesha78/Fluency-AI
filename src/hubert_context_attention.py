@@ -1,4 +1,3 @@
-from pathlib import Path
 import random
 import time
 
@@ -6,13 +5,11 @@ import numpy as np
 import pandas as pd
 import torch
 import torch.nn as nn
-import torchaudio
 from torch.utils.data import Dataset, DataLoader
 from transformers import HubertModel
+import audio_io
+from config import DATA_DIR, attn_implementation, get_device
 
-
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = PROJECT_ROOT / "data" / "sep28k"
 
 TRAIN_CSV = DATA_DIR / "train_audio.csv"
 VAL_CSV = DATA_DIR / "val_audio.csv"
@@ -68,11 +65,7 @@ def set_seed(seed):
 
 set_seed(SEED)
 
-DEVICE = torch.device(
-    "cuda"
-    if torch.cuda.is_available()
-    else "cpu"
-)
+DEVICE = get_device()
 
 
 class SEP28KContextDataset(Dataset):
@@ -134,7 +127,7 @@ class SEP28KContextDataset(Dataset):
             read_end - read_start
         )
 
-        waveform, sr = torchaudio.load(
+        waveform, sr = audio_io.load(
             wav_path,
             frame_offset=read_start,
             num_frames=num_frames,
@@ -243,7 +236,8 @@ class HuBERTContextAttention(
 
         self.hubert = (
             HubertModel.from_pretrained(
-                MODEL_NAME
+                MODEL_NAME,
+                attn_implementation=attn_implementation(),
             )
         )
 

@@ -1,0 +1,9 @@
+# Tested on macOS (Apple M2, MPS) with Python 3.13; versions are lower bounds.
+torch>=2.1
+torchaudio>=2.1
+transformers>=4.40
+numpy
+pandas
+scikit-learn
+scipy
+soundfile
