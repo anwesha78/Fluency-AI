@@ -13,3 +13,4 @@ librosa
 mlflow>=3.0
 pytest
 kaggle
+tabulate
