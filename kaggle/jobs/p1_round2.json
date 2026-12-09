@@ -1,0 +1,164 @@
+[
+ {
+  "name": "ft_wavlm_wce",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=ft_wavlm_wce",
+   "--set",
+   "train.loss=weighted_ce"
+  ]
+ },
+ {
+  "name": "ft_wavlm_focal",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=ft_wavlm_focal",
+   "--set",
+   "train.loss=focal"
+  ]
+ },
+ {
+  "name": "ft_wavlm_balanced",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=ft_wavlm_balanced",
+   "--set",
+   "train.sampler=balanced"
+  ]
+ },
+ {
+  "name": "ft_wavlm_aug_wave",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=ft_wavlm_aug_wave",
+   "--set",
+   "augment.noise_dir=noise_train"
+  ]
+ },
+ {
+  "name": "ft_wavlm_aug_spec",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=ft_wavlm_aug_spec",
+   "--set",
+   "model.spec_augment.mask_time_prob=0.05",
+   "--set",
+   "model.spec_augment.mask_feature_prob=0.0"
+  ]
+ },
+ {
+  "name": "legacy_hubert_weighted",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/legacy/hubert_weighted.yaml",
+   "--set",
+   "name=legacy_hubert_weighted",
+   "--set",
+   "train.num_workers=3"
+  ]
+ },
+ {
+  "name": "asr_val",
+  "cmd": [
+   "-m",
+   "stutter.asr_cache",
+   "--out-dir",
+   "{WORK}/asr",
+   "--split",
+   "val"
+  ]
+ },
+ {
+  "name": "asr_test",
+  "cmd": [
+   "-m",
+   "stutter.asr_cache",
+   "--out-dir",
+   "{WORK}/asr",
+   "--split",
+   "test"
+  ]
+ },
+ {
+  "name": "asr_train_0",
+  "cmd": [
+   "-m",
+   "stutter.asr_cache",
+   "--out-dir",
+   "{WORK}/asr",
+   "--split",
+   "train",
+   "--shard",
+   "0",
+   "--num-shards",
+   "4"
+  ]
+ },
+ {
+  "name": "asr_train_1",
+  "cmd": [
+   "-m",
+   "stutter.asr_cache",
+   "--out-dir",
+   "{WORK}/asr",
+   "--split",
+   "train",
+   "--shard",
+   "1",
+   "--num-shards",
+   "4"
+  ]
+ },
+ {
+  "name": "asr_train_2",
+  "cmd": [
+   "-m",
+   "stutter.asr_cache",
+   "--out-dir",
+   "{WORK}/asr",
+   "--split",
+   "train",
+   "--shard",
+   "2",
+   "--num-shards",
+   "4"
+  ]
+ },
+ {
+  "name": "asr_train_3",
+  "cmd": [
+   "-m",
+   "stutter.asr_cache",
+   "--out-dir",
+   "{WORK}/asr",
+   "--split",
+   "train",
+   "--shard",
+   "3",
+   "--num-shards",
+   "4"
+  ]
+ }
+]

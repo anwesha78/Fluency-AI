@@ -40,3 +40,12 @@ def test_real_splits_are_episode_disjoint_and_match_published_sizes():
             sub = read_manifest(audio)
             keys = set(zip(dfs[s]["Show"], dfs[s]["EpId"], dfs[s]["ClipId"]))
             assert set(zip(sub["Show"], sub["EpId"], sub["ClipId"])) <= keys
+
+
+def test_asr_shards_are_disjoint_and_cover_in_order():
+    import pandas as pd
+    from stutter.asr_cache import shard_rows
+
+    df = pd.DataFrame({"i": range(21341)})
+    parts = [shard_rows(df, k, 4) for k in range(4)]
+    assert pd.concat(parts).i.tolist() == df.i.tolist()

@@ -137,6 +137,15 @@ pytest                                                                          
   `launch.py pull` downloads the outputs and replays them into MLflow.
 - Model selection uses validation macro F1 only. The test set is evaluated once per selected model.
 
+## Known Limitations
+
+- **Batched Whisper feature extraction runs out of memory.** With word timestamps, batched
+  generation used up a 15 GB T4 at batch size 16 and 20 GB of Apple MPS memory at batch size 8.
+  One clip at a time needs only about 3.4 GB. The root cause was not tracked down, so
+  `stutter.asr_cache` defaults to `--batch-size 1`. It gets its speed from sharding the train
+  split across GPUs (`--shard k --num-shards n`, then `--merge`). Generation is also capped at
+  64 new tokens: a 3 s clip holds about 25 tokens, so the cap only cuts off runaway repetition loops.
+
 ## Repository Structure
 
 ```text
