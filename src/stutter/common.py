@@ -96,7 +96,9 @@ def load_config(path, overrides=()):
         node = cfg
         *parents, leaf = key.split(".")
         for part in parents:
-            node = node.setdefault(part, {})
+            if not isinstance(node.get(part), dict):  # e.g. augment: None
+                node[part] = {}
+            node = node[part]
         node[leaf] = yaml.safe_load(value)
     return cfg
 

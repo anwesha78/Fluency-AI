@@ -54,3 +54,11 @@ def test_config_names_are_not_inherited(tmp_path):
     assert cfg["train"]["epochs"] == 3 and cfg["train"]["loss"] == "focal"
     assert cfg["train"]["batch_size"] == 4 and cfg["name"] == "x2"
     assert load_config(tmp_path / "child.yaml")["name"] == "child"
+
+
+def test_override_into_empty_section(tmp_path):
+    from stutter.common import load_config
+
+    (tmp_path / "c.yaml").write_text("train: {epochs: 1}\n")
+    cfg = load_config(tmp_path / "c.yaml", ["augment.noise_dir=noise_train", "augment.p_speed=0.5"])
+    assert cfg["augment"] == {"noise_dir": "noise_train", "p_speed": 0.5}

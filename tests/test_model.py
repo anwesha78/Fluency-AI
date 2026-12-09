@@ -86,3 +86,19 @@ def test_augmenter_output_can_be_fit_back_to_clip_length():
     for _ in range(5):
         out = fit_to_length(aug(torch.randn(CLIP_SAMPLES) * 0.1))
         assert out.shape == (CLIP_SAMPLES,) and torch.isfinite(out).all()
+
+
+def test_spec_augment_masks_only_in_train_mode():
+    cfg = tiny_encoder_config()
+    for key in ("attention_dropout", "hidden_dropout", "activation_dropout",
+                "feat_proj_dropout", "final_dropout", "layerdrop"):
+        setattr(cfg, key, 0.0)  # leave masking as the only source of randomness
+    x = torch.randn(2, 48000)
+    for prob, should_differ in ((0.0, False), (0.5, True)):
+        torch.manual_seed(0)
+        m = SSLClassifier(encoder_config=cfg, trainable_layers=1, dropout=0.0,
+                          spec_augment={"mask_time_prob": prob, "mask_feature_prob": 0.0})
+        m.train()
+        assert (not torch.allclose(m.embed(x), m.embed(x))) == should_differ
+        m.eval()
+        assert torch.allclose(m.embed(x), m.embed(x))
