@@ -8,6 +8,7 @@ import base64
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -34,6 +35,28 @@ def unpack_code():
     log(f"code at {CODE} (git {GIT_COMMIT})")  # noqa: F821
 
 
+def copy_asr_features():
+    """Copy asr_features_<split>.csv from attached kernels into DATA, merging
+    asr_features_<split>.shard<k>of<n>.csv files in shard order."""
+    shards = {}
+    for f in sorted((KAGGLE / "input").rglob("asr_features_*.csv")):
+        m = re.fullmatch(r"asr_features_(\w+)\.shard(\d+)of(\d+)\.csv", f.name)
+        if m:
+            shards.setdefault((m[1], int(m[3])), {})[int(m[2])] = f
+        else:
+            (DATA / f.name).write_bytes(f.read_bytes())
+            log(f"ASR features: {f.name}")
+    for (split, n), parts in shards.items():
+        if sorted(parts) != list(range(n)):
+            raise SystemExit(f"ASR {split}: shards {sorted(parts)} of {n} found")
+        lines = []
+        for k in range(n):
+            part = parts[k].read_text().splitlines(keepends=True)
+            lines += part if k == 0 else part[1:]  # one header
+        (DATA / f"asr_features_{split}.csv").write_text("".join(lines))
+        log(f"ASR features: merged {n} shards of {split}, {len(lines) - 1} rows")
+
+
 def prepare_data():
     manifests = sorted((KAGGLE / "input").rglob("train_audio.csv"))
     DATA.mkdir(parents=True, exist_ok=True)
@@ -56,6 +79,7 @@ def prepare_data():
         with zipfile.ZipFile(archive) as z:
             z.extractall(DATA)
         log(f"extracted {archive.name}")
+    copy_asr_features()
     n = sum(1 for _ in (DATA / "clips").rglob("*.flac")) + sum(1 for _ in (DATA / "clips").rglob("*.wav"))
     log(f"{n} clips available")
 

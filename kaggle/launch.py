@@ -52,7 +52,7 @@ def build_script(jobs_file, commit):
     return header + (ROOT / "kaggle/kernel_runner.py").read_text(), jobs
 
 
-def push(kernel, jobs_file, allow_dirty=False, cpu=False, data_kernel=DATA_KERNEL):
+def push(kernel, jobs_file, allow_dirty=False, cpu=False, data_kernel=DATA_KERNEL, extra_sources=()):
     if sh("git", "status", "--porcelain", "src", "configs", cwd=ROOT).strip() and not allow_dirty:
         raise SystemExit("src/ or configs/ has uncommitted changes; commit first")
     commit = sh("git", "rev-parse", "HEAD", cwd=ROOT).strip()
@@ -71,7 +71,8 @@ def push(kernel, jobs_file, allow_dirty=False, cpu=False, data_kernel=DATA_KERNE
             "enable_internet": True,  # Hugging Face / dataset downloads
             "dataset_sources": [],
             "competition_sources": [],
-            "kernel_sources": [] if not data_kernel else [f"{USER}/{data_kernel}"],
+            "kernel_sources": ([f"{USER}/{data_kernel}"] if data_kernel else [])
+                              + [f"{USER}/{k}" for k in extra_sources],
         }, indent=2))
         cmd = ["kaggle", "kernels", "push", "-p", str(tmp)]
         if not cpu:
@@ -103,13 +104,15 @@ def main():
     parser.add_argument("--allow-dirty", action="store_true")
     parser.add_argument("--cpu", action="store_true", help="CPU-only kernel (no GPU quota)")
     parser.add_argument("--no-data", action="store_true", help="do not attach the data kernel")
+    parser.add_argument("--extra-source", action="append", default=[],
+                        help="also attach this kernel's output, e.g. one holding asr/*.csv")
     parser.add_argument("--out", help="build: where to write run.py (local dry run)")
     args = parser.parse_args()
     if args.action == "build":
         Path(args.out).write_text(build_script(args.jobs, "dry-run")[0])
     elif args.action == "push":
         push(args.kernel, args.jobs, args.allow_dirty, args.cpu,
-             None if args.no_data else DATA_KERNEL)
+             None if args.no_data else DATA_KERNEL, args.extra_source)
     elif args.action == "status":
         status(args.kernel)
     else:
