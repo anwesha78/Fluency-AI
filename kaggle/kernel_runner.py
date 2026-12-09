@@ -18,8 +18,9 @@ from pathlib import Path
 
 KAGGLE = Path(os.environ.get("KAGGLE_ROOT", "/kaggle"))  # override for local dry runs
 WORK = KAGGLE / "working"
-CODE = KAGGLE / "tmp" / "code"
-DATA = KAGGLE / "tmp" / "sep28k"
+TMP = Path(os.environ.get("RUNNER_TMP", "/tmp/fluency"))
+CODE = TMP / "code"
+DATA = TMP / "sep28k"
 
 
 def log(msg):
@@ -35,10 +36,11 @@ def unpack_code():
 
 def prepare_data():
     manifests = sorted((KAGGLE / "input").rglob("train_audio.csv"))
-    if not manifests:
-        raise SystemExit("dataset with train_audio.csv not attached")
-    src = manifests[0].parent
     DATA.mkdir(parents=True, exist_ok=True)
+    if not manifests:
+        log("no SEP-28k data attached (data-build kernel)")
+        return
+    src = manifests[0].parent
     for f in src.glob("*.csv"):
         (DATA / f.name).write_bytes(f.read_bytes())
     clips = next(iter(src.rglob("clips")), None) if not (src / "clips").exists() else src / "clips"
@@ -50,6 +52,10 @@ def prepare_data():
         log(f"extracting {archive}")
         with zipfile.ZipFile(archive) as z:
             z.extractall(DATA)
+    for archive in src.glob("noise_*.zip"):
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(DATA)
+        log(f"extracted {archive.name}")
     n = sum(1 for _ in (DATA / "clips").rglob("*.flac")) + sum(1 for _ in (DATA / "clips").rglob("*.wav"))
     log(f"{n} clips available")
 
@@ -64,7 +70,7 @@ def worker(gpu, queue, results):
                    FLUENCY_DATA_DIR=str(DATA), STUTTER_OUTPUT_DIR=str(WORK / "outputs"),
                    STUTTER_MLFLOW="0", STUTTER_GIT_COMMIT=GIT_COMMIT,  # noqa: F821
                    TOKENIZERS_PARALLELISM="false")
-        cmd = [part.replace("{WORK}", str(WORK)) for part in job["cmd"]]
+        cmd = [part.replace("{WORK}", str(WORK)).replace("{DATA}", str(DATA)) for part in job["cmd"]]
         logfile = WORK / "logs" / f"{job['name']}.log"
         logfile.parent.mkdir(parents=True, exist_ok=True)
         log(f"GPU{gpu} start {job['name']}: {' '.join(cmd)}")

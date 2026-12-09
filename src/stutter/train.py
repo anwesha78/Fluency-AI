@@ -110,7 +110,14 @@ def run(cfg, limit=None, encoder_config=None):
         extra_val, _ = load_asr_features(val_df, resolve_data_path(asr["val"]), asr_stats)
     extra_dim = 0 if extra_train is None else extra_train.shape[1]
 
-    augment = Augmenter(seed=cfg["seed"], **cfg["augment"]) if cfg.get("augment") else None
+    augment = None
+    if cfg.get("augment"):
+        aug_cfg = dict(cfg["augment"])
+        if aug_cfg.get("noise_dir"):
+            aug_cfg["noise_dir"] = resolve_data_path(aug_cfg["noise_dir"])
+            if not any(aug_cfg["noise_dir"].rglob("*.*")):
+                raise FileNotFoundError(f"no noise files in {aug_cfg['noise_dir']}")
+        augment = Augmenter(seed=cfg["seed"], **aug_cfg)
     train_ds = ClipDataset(train_df, augment=augment, extra_features=extra_train)
     val_ds = ClipDataset(val_df, extra_features=extra_val)
 

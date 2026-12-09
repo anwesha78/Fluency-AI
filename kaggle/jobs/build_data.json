@@ -1,0 +1,1 @@
+[{"name": "build_data", "cmd": ["src/build_dataset.py", "--out", "{WORK}/data", "--tmp", "/tmp/fluency/build"]}]

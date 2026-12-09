@@ -6,7 +6,8 @@
 
 push   embeds the committed src/ + configs/ (refuses a dirty tree, so every
        Kaggle run maps to a git commit) and the job list into one script,
-       then runs it on 2x T4 with the private SEP-28k dataset attached.
+       then runs it on 2x T4 (or CPU with --cpu) with the data kernel's
+       output attached (--no-data for the data-build kernel itself).
 build  writes the kernel script locally (dry run with KAGGLE_ROOT=...)
 pull   downloads outputs into outputs/kaggle/<kernel>/ and replays the runs
        into the local MLflow store.
@@ -26,7 +27,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 USER = "anwesha90"
-DATASET = f"{USER}/sep28k-clips-flac"
+# Training data is built on Kaggle from public sources by a CPU kernel
+# (kaggle/jobs/build_data.json); its output is attached to training kernels.
+DATA_KERNEL = "fluency-data"
 
 
 def sh(*cmd, **kw):
@@ -49,7 +52,7 @@ def build_script(jobs_file, commit):
     return header + (ROOT / "kaggle/kernel_runner.py").read_text(), jobs
 
 
-def push(kernel, jobs_file, allow_dirty=False):
+def push(kernel, jobs_file, allow_dirty=False, cpu=False, data_kernel=DATA_KERNEL):
     if sh("git", "status", "--porcelain", "src", "configs", cwd=ROOT).strip() and not allow_dirty:
         raise SystemExit("src/ or configs/ has uncommitted changes; commit first")
     commit = sh("git", "rev-parse", "HEAD", cwd=ROOT).strip()
@@ -64,13 +67,16 @@ def push(kernel, jobs_file, allow_dirty=False):
             "language": "python",
             "kernel_type": "script",
             "is_private": True,
-            "enable_gpu": True,
-            "enable_internet": True,  # Hugging Face model downloads
-            "dataset_sources": [DATASET],
+            "enable_gpu": not cpu,
+            "enable_internet": True,  # Hugging Face / dataset downloads
+            "dataset_sources": [],
             "competition_sources": [],
-            "kernel_sources": [],
+            "kernel_sources": [] if not data_kernel else [f"{USER}/{data_kernel}"],
         }, indent=2))
-        print(sh("kaggle", "kernels", "push", "-p", str(tmp), "--accelerator", "NvidiaTeslaT4"))
+        cmd = ["kaggle", "kernels", "push", "-p", str(tmp)]
+        if not cpu:
+            cmd += ["--accelerator", "NvidiaTeslaT4"]
+        print(sh(*cmd))
     print(f"pushed {kernel} at commit {commit[:8]} with {len(jobs)} jobs")
 
 
@@ -95,12 +101,15 @@ def main():
     parser.add_argument("--kernel", required=True)
     parser.add_argument("--jobs")
     parser.add_argument("--allow-dirty", action="store_true")
+    parser.add_argument("--cpu", action="store_true", help="CPU-only kernel (no GPU quota)")
+    parser.add_argument("--no-data", action="store_true", help="do not attach the data kernel")
     parser.add_argument("--out", help="build: where to write run.py (local dry run)")
     args = parser.parse_args()
     if args.action == "build":
         Path(args.out).write_text(build_script(args.jobs, "dry-run")[0])
     elif args.action == "push":
-        push(args.kernel, args.jobs, args.allow_dirty)
+        push(args.kernel, args.jobs, args.allow_dirty, args.cpu,
+             None if args.no_data else DATA_KERNEL)
     elif args.action == "status":
         status(args.kernel)
     else:

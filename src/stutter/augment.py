@@ -75,7 +75,10 @@ class Augmenter:
         self.p_noise, self.snr_range = p_noise, snr_range
         self.p_speed, self.speeds = p_speed, speeds
         self.p_pitch, self.semitones = p_pitch, semitones
-        self.noise_files = sorted(Path(noise_dir).rglob("*.wav")) if noise_dir else []
+        self.noise_files = (
+            sorted(f for f in Path(noise_dir).rglob("*") if f.suffix in {".wav", ".flac"})
+            if noise_dir else []
+        )
         self.rng = random.Random(seed)
 
     def _noise(self, length):
