@@ -162,8 +162,8 @@ Fluency-AI/
 ## Important Files
 
 - src/sep28k_prepare.py — dataset preparation and group-aware splitting
-- src/hubert_baseline.py — main HuBERT baseline
-- src/hubert_weighted.py — weighted HuBERT experiment
+- src/hubert_baseline.py, src/evaluate_hubert.py — original HuBERT baseline, kept unchanged so src/reproduce_baseline.py can rerun it
+- configs/legacy/*.yaml — the wav2vec2 and weighted-HuBERT experiments; their old scripts were removed and are in git history
 - src/hubert_context.py — 13-second context experiment
 - src/hubert_context_attention.py — temporal-attention experiment
 - src/asr.py — Whisper ASR

@@ -1,4 +1,4 @@
-# Replaces src/hubert_baseline.py + src/evaluate_hubert.py.
+# Same model as src/hubert_baseline.py + src/evaluate_hubert.py (kept for the faithful reproduction).
 # Same recipe (frozen encoder, last layer, mean pool, 768->256->6 head,
 # AdamW 1e-3, 5 epochs, batch 8, select on val loss, raw waveform input),
 # but the frozen encoder now runs in eval mode.

@@ -1,4 +1,4 @@
 base: hubert_baseline.yaml
-# Replaces src/hubert_weighted.py
+# Replaces src/hubert_weighted.py (removed; see git history before this commit)
 train:
   loss: weighted_ce

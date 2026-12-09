@@ -1,4 +1,4 @@
 base: wav2vec2_multilayer.yaml
-# Replaces src/wav2vec2_multilayer_weighted.py + its evaluate script
+# Replaces src/wav2vec2_multilayer_weighted.py + its evaluate script (removed; see git history before this commit)
 train:
   loss: weighted_ce

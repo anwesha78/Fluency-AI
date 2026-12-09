@@ -1,4 +1,4 @@
 base: wav2vec2_baseline.yaml
-# Replaces src/wav2vec2_weighted.py + src/evaluate_wav2vec2_weighted.py
+# Replaces src/wav2vec2_weighted.py + src/evaluate_wav2vec2_weighted.py (removed; see git history before this commit)
 train:
   loss: weighted_ce
