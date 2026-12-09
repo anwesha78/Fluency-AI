@@ -131,12 +131,20 @@ class HubertClassifier(nn.Module):
 
 
 def main():
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--test-csv", default=TEST_CSV)
+    parser.add_argument("--checkpoint", default=CHECKPOINT)
+    args = parser.parse_args()
+    test_csv, checkpoint_path = args.test_csv, args.checkpoint
+
     print(f"Device: {DEVICE}")
 
     if DEVICE.type == "cuda":
         print(f"GPU: {torch.cuda.get_device_name(0)}")
 
-    dataset = SEP28KDataset(TEST_CSV)
+    dataset = SEP28KDataset(test_csv)
 
     print(f"Test clips: {len(dataset)}")
 
@@ -151,7 +159,7 @@ def main():
     model = HubertClassifier().to(DEVICE)
 
     checkpoint = torch.load(
-        CHECKPOINT,
+        checkpoint_path,
         map_location=DEVICE,
         weights_only=False,
     )
@@ -159,7 +167,7 @@ def main():
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
 
-    print(f"Loaded checkpoint: {CHECKPOINT}")
+    print(f"Loaded checkpoint: {checkpoint_path}")
     print(f"Checkpoint validation loss: {checkpoint['val_loss']:.4f}")
     print(f"Checkpoint validation accuracy: {checkpoint['val_accuracy']:.4f}")
 

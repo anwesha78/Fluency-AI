@@ -1,10 +1,83 @@
 [
-  {"name": "ft_hubert",   "cmd": ["-m", "stutter.train", "--config", "configs/phase1/ft_hubert.yaml"]},
-  {"name": "ft_wavlm",    "cmd": ["-m", "stutter.train", "--config", "configs/phase1/ft_wavlm.yaml"]},
-  {"name": "ft_wav2vec2", "cmd": ["-m", "stutter.train", "--config", "configs/phase1/ft_wav2vec2.yaml"]},
-  {"name": "frozen_hubert_evalmode", "cmd": ["-m", "stutter.train", "--config", "configs/legacy/hubert_baseline.yaml",
-                                             "--set", "name=frozen_hubert_evalmode", "--set", "train.num_workers=3"]},
-  {"name": "asr_val",   "cmd": ["-m", "stutter.asr_cache", "--split", "val",   "--out-dir", "{WORK}/asr"]},
-  {"name": "asr_test",  "cmd": ["-m", "stutter.asr_cache", "--split", "test",  "--out-dir", "{WORK}/asr"]},
-  {"name": "asr_train", "cmd": ["-m", "stutter.asr_cache", "--split", "train", "--out-dir", "{WORK}/asr"]}
+ {
+  "name": "baseline_repro",
+  "cmd": [
+   "src/reproduce_baseline.py",
+   "--out",
+   "{WORK}/outputs"
+  ]
+ },
+ {
+  "name": "ft_hubert",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_hubert.yaml"
+  ]
+ },
+ {
+  "name": "ft_wavlm",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml"
+  ]
+ },
+ {
+  "name": "ft_wav2vec2",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wav2vec2.yaml"
+  ]
+ },
+ {
+  "name": "frozen_hubert_evalmode",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/legacy/hubert_baseline.yaml",
+   "--set",
+   "name=frozen_hubert_evalmode",
+   "--set",
+   "train.num_workers=3"
+  ]
+ },
+ {
+  "name": "asr_val",
+  "cmd": [
+   "-m",
+   "stutter.asr_cache",
+   "--split",
+   "val",
+   "--out-dir",
+   "{WORK}/asr"
+  ]
+ },
+ {
+  "name": "asr_test",
+  "cmd": [
+   "-m",
+   "stutter.asr_cache",
+   "--split",
+   "test",
+   "--out-dir",
+   "{WORK}/asr"
+  ]
+ },
+ {
+  "name": "asr_train",
+  "cmd": [
+   "-m",
+   "stutter.asr_cache",
+   "--split",
+   "train",
+   "--out-dir",
+   "{WORK}/asr"
+  ]
+ }
 ]
