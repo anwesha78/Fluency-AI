@@ -1,0 +1,4 @@
+base: wav2vec2_multilayer.yaml
+# Replaces src/wav2vec2_multilayer_weighted.py + its evaluate script
+train:
+  loss: weighted_ce

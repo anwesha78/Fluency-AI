@@ -36,13 +36,16 @@ def clip_path(row):
     """
     from config import DATA_DIR
 
-    return (
+    stem = (
         DATA_DIR
         / "clips"
         / str(row["Show"]).strip()
         / str(int(row["EpId"]))
-        / f"{int(row['ClipId'])}.wav"
+        / str(int(row["ClipId"]))
     )
+    wav = stem.with_suffix(".wav")
+    # The Kaggle copy stores the same samples as FLAC (lossless, half the size).
+    return wav if wav.exists() else stem.with_suffix(".flac")
 
 
 def load_mirror_clip(row, sample_rate=16000):

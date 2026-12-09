@@ -1,0 +1,18 @@
+# Replaces src/hubert_baseline.py + src/evaluate_hubert.py.
+# Same recipe (frozen encoder, last layer, mean pool, 768->256->6 head,
+# AdamW 1e-3, 5 epochs, batch 8, select on val loss, raw waveform input),
+# but the frozen encoder now runs in eval mode.
+model:
+  encoder: facebook/hubert-base-ls960
+  layer_agg: last
+  pooling: mean
+  trainable_layers: 0
+  normalize_input: false
+train:
+  epochs: 5
+  batch_size: 8
+  head_lr: 1.0e-3
+  weight_decay: 1.0e-4
+  loss: ce
+  select_metric: loss
+  grad_clip: 0

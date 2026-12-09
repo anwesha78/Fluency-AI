@@ -1,0 +1,111 @@
+"""Push training jobs to a Kaggle GPU kernel and pull the results back.
+
+    python kaggle/launch.py push   --kernel fluency-p1-encoders --jobs kaggle/jobs/encoders.json
+    python kaggle/launch.py status --kernel fluency-p1-encoders
+    python kaggle/launch.py pull   --kernel fluency-p1-encoders
+
+push   embeds the committed src/ + configs/ (refuses a dirty tree, so every
+       Kaggle run maps to a git commit) and the job list into one script,
+       then runs it on 2x T4 with the private SEP-28k dataset attached.
+build  writes the kernel script locally (dry run with KAGGLE_ROOT=...)
+pull   downloads outputs into outputs/kaggle/<kernel>/ and replays the runs
+       into the local MLflow store.
+
+Job file: [{"name": "...", "cmd": ["-m", "stutter.train", "--config", ...]}, ...]
+"""
+
+import argparse
+import base64
+import io
+import json
+import subprocess
+import sys
+import tarfile
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+USER = "anwesha90"
+DATASET = f"{USER}/sep28k-clips-flac"
+
+
+def sh(*cmd, **kw):
+    return subprocess.run(cmd, check=True, text=True, capture_output=True, **kw).stdout
+
+
+def code_tarball(commit):
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tar:
+        for rel in sh("git", "ls-files", "src", "configs", cwd=ROOT).split():
+            tar.add(ROOT / rel, arcname=rel)
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+def build_script(jobs_file, commit):
+    jobs = json.loads(Path(jobs_file).read_text())
+    header = (f"CODE_TARBALL = {code_tarball(commit)!r}\n"
+              f"GIT_COMMIT = {commit!r}\n"
+              f"JOBS = {json.dumps(jobs)}\n\n")
+    return header + (ROOT / "kaggle/kernel_runner.py").read_text(), jobs
+
+
+def push(kernel, jobs_file, allow_dirty=False):
+    if sh("git", "status", "--porcelain", "src", "configs", cwd=ROOT).strip() and not allow_dirty:
+        raise SystemExit("src/ or configs/ has uncommitted changes; commit first")
+    commit = sh("git", "rev-parse", "HEAD", cwd=ROOT).strip()
+    script, jobs = build_script(jobs_file, commit)
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp = Path(tmp)
+        (tmp / "run.py").write_text(script)
+        (tmp / "kernel-metadata.json").write_text(json.dumps({
+            "id": f"{USER}/{kernel}",
+            "title": kernel,
+            "code_file": "run.py",
+            "language": "python",
+            "kernel_type": "script",
+            "is_private": True,
+            "enable_gpu": True,
+            "enable_internet": True,  # Hugging Face model downloads
+            "dataset_sources": [DATASET],
+            "competition_sources": [],
+            "kernel_sources": [],
+        }, indent=2))
+        print(sh("kaggle", "kernels", "push", "-p", str(tmp), "--accelerator", "NvidiaTeslaT4"))
+    print(f"pushed {kernel} at commit {commit[:8]} with {len(jobs)} jobs")
+
+
+def status(kernel):
+    print(sh("kaggle", "kernels", "status", f"{USER}/{kernel}"))
+
+
+def pull(kernel):
+    out = ROOT / "outputs" / "kaggle" / kernel
+    out.mkdir(parents=True, exist_ok=True)
+    print(sh("kaggle", "kernels", "output", f"{USER}/{kernel}", "-p", str(out), "--force"))
+    sys.path.insert(0, str(ROOT / "src"))
+    from stutter.tracking import log_run
+
+    for summary in sorted(out.rglob("summary.json")):
+        print(summary.parent.name, "->", log_run(summary.parent) or "already in MLflow")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("action", choices=["push", "status", "pull", "build"])
+    parser.add_argument("--kernel", required=True)
+    parser.add_argument("--jobs")
+    parser.add_argument("--allow-dirty", action="store_true")
+    parser.add_argument("--out", help="build: where to write run.py (local dry run)")
+    args = parser.parse_args()
+    if args.action == "build":
+        Path(args.out).write_text(build_script(args.jobs, "dry-run")[0])
+    elif args.action == "push":
+        push(args.kernel, args.jobs, args.allow_dirty)
+    elif args.action == "status":
+        status(args.kernel)
+    else:
+        pull(args.kernel)
+
+
+if __name__ == "__main__":
+    main()

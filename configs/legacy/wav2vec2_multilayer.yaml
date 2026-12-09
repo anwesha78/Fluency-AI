@@ -1,0 +1,4 @@
+base: wav2vec2_baseline.yaml
+# Replaces src/wav2vec2_multilayer.py + src/evaluate_wav2vec2_multilayer.py
+model:
+  layer_agg: concat_last4

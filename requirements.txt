@@ -7,3 +7,9 @@ pandas
 scikit-learn
 scipy
 soundfile
+pyyaml
+librosa
+# experiment tracking, tests, Kaggle GPU runs
+mlflow>=3.0
+pytest
+kaggle

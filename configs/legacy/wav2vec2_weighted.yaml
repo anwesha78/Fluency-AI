@@ -1,0 +1,4 @@
+base: wav2vec2_baseline.yaml
+# Replaces src/wav2vec2_weighted.py + src/evaluate_wav2vec2_weighted.py
+train:
+  loss: weighted_ce

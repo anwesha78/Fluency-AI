@@ -1,0 +1,4 @@
+base: ft_base.yaml
+name: ft_hubert
+model:
+  encoder: facebook/hubert-base-ls960

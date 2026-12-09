@@ -1,0 +1,4 @@
+base: ft_base.yaml
+name: ft_wavlm
+model:
+  encoder: microsoft/wavlm-base-plus

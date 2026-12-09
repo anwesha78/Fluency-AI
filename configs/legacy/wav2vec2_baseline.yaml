@@ -1,0 +1,4 @@
+base: hubert_baseline.yaml
+# Replaces src/wav2vec2_baseline.py + src/evaluate_wav2vec2.py
+model:
+  encoder: facebook/wav2vec2-base
