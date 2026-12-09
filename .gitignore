@@ -53,3 +53,9 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Experiment tracking / run outputs
+mlruns/
+mlflow.db
+outputs/
+kaggle_runs/

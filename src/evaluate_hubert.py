@@ -77,12 +77,15 @@ class SEP28KDataset(torch.utils.data.Dataset):
         show = str(row["Show"])
         epid = int(row["EpId"])
 
-        waveform = self._load_episode(show, epid)
+        clip = audio_io.load_mirror_clip(row)
 
-        start = int(row["Start"])
-        stop = int(row["Stop"])
+        if clip is None:
+            waveform = self._load_episode(show, epid)
 
-        clip = waveform[start:stop]
+            start = int(row["Start"])
+            stop = int(row["Stop"])
+
+            clip = waveform[start:stop]
 
         if clip.numel() < CLIP_SAMPLES:
             clip = nn.functional.pad(

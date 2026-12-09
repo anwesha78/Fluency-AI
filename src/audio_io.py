@@ -26,3 +26,33 @@ def save(path, waveform, sample_rate):
     if data.dim() == 1:
         data = data.unsqueeze(0)
     sf.write(str(path), data.T.numpy(), sample_rate, subtype="PCM_16")
+
+
+def clip_path(row):
+    """Pre-cut clip location: <DATA_DIR>/clips/<Show>/<EpId>/<ClipId>.wav.
+
+    Filled from the Hugging Face SEP-28k mirror (prepare_hf_mirror.py); the
+    clips are the Start:Stop slices of the 16 kHz episode audio.
+    """
+    from config import DATA_DIR
+
+    return (
+        DATA_DIR
+        / "clips"
+        / str(row["Show"]).strip()
+        / str(int(row["EpId"]))
+        / f"{int(row['ClipId'])}.wav"
+    )
+
+
+def load_mirror_clip(row, sample_rate=16000):
+    """Return a mono clip tensor [samples] if a pre-cut clip exists, else None."""
+    path = clip_path(row)
+    if not path.exists():
+        return None
+    waveform, sr = load(path)
+    if sr != sample_rate:
+        import torchaudio
+
+        waveform = torchaudio.functional.resample(waveform, sr, sample_rate)
+    return waveform.mean(dim=0)
