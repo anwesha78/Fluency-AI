@@ -65,7 +65,7 @@ def worker(gpu, queue, results):
                    STUTTER_MLFLOW="0", STUTTER_GIT_COMMIT=GIT_COMMIT,  # noqa: F821
                    TOKENIZERS_PARALLELISM="false")
         logfile = WORK / "logs" / f"{job['name']}.log"
-        logfile.parent.mkdir(exist_ok=True)
+        logfile.parent.mkdir(parents=True, exist_ok=True)
         log(f"GPU{gpu} start {job['name']}: {' '.join(job['cmd'])}")
         start = time.time()
         with open(logfile, "w") as fh:
@@ -77,6 +77,7 @@ def worker(gpu, queue, results):
 
 
 def main():
+    WORK.mkdir(parents=True, exist_ok=True)
     unpack_code()
     prepare_data()
     import torch
