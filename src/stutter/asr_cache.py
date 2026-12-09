@@ -63,6 +63,7 @@ def main():
                   flush=True)
 
     out_dir = resolve_data_path(args.out_dir) if args.out_dir else DATA_DIR
+    out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"asr_features_{args.split}.csv"
     pd.DataFrame(rows).to_csv(out, index=False)
     print(f"{len(rows)} rows -> {out}")

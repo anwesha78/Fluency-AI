@@ -64,12 +64,13 @@ def worker(gpu, queue, results):
                    FLUENCY_DATA_DIR=str(DATA), STUTTER_OUTPUT_DIR=str(WORK / "outputs"),
                    STUTTER_MLFLOW="0", STUTTER_GIT_COMMIT=GIT_COMMIT,  # noqa: F821
                    TOKENIZERS_PARALLELISM="false")
+        cmd = [part.replace("{WORK}", str(WORK)) for part in job["cmd"]]
         logfile = WORK / "logs" / f"{job['name']}.log"
         logfile.parent.mkdir(parents=True, exist_ok=True)
-        log(f"GPU{gpu} start {job['name']}: {' '.join(job['cmd'])}")
+        log(f"GPU{gpu} start {job['name']}: {' '.join(cmd)}")
         start = time.time()
         with open(logfile, "w") as fh:
-            code = subprocess.call([sys.executable, *job["cmd"]], cwd=CODE, env=env,
+            code = subprocess.call([sys.executable, *cmd], cwd=CODE, env=env,
                                    stdout=fh, stderr=subprocess.STDOUT)
         results[job["name"]] = {"exit": code, "minutes": round((time.time() - start) / 60, 1)}
         log(f"GPU{gpu} done {job['name']} exit={code} in {results[job['name']]['minutes']} min")
