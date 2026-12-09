@@ -28,7 +28,20 @@ An episode-level group split was used to reduce leakage between train, validatio
 - Validation: 2,500 clips / 38 episodes
 - Test: 2,441 clips / 39 episodes
 
-19,616 clips currently have recovered audio. The unavailable audio comes from podcast episodes whose original media URLs are no longer accessible.
+Audio coverage depends on the source:
+
+| Source | Train | Val | Test |
+|---|---:|---:|---:|
+| Labelled clips (split definition) | 21,500 | 2,500 | 2,441 |
+| Original audio download (Apple's script; dead podcast URLs) | — | — | 1,750 |
+| Hugging Face mirror `miosipof/sep28k_full` (`src/prepare_hf_mirror.py`) | 21,341 | 2,430 | 2,441 |
+
+The original download recovered 19,616 clips in total. The published baseline numbers
+(63.89% / 44.11%) were measured on **1,750** test clips, not on all 2,441. That 1,750-clip
+subset is the complete test set minus 11 episodes. `src/recover_test_subset.py` recovered it
+exactly from the published confusion matrix (it is the only possible solution) and writes
+`test_1750.csv`. The mirror is missing 229 clips (255 empty files; all of them are listed
+in `mirror_missing.csv`). Every mirror row is checked against Apple's labels before it is used.
 
 ## Models Evaluated
 
@@ -91,8 +104,11 @@ Fluency-AI/
 │   └── sep28k/                      # DATA_DIR
 │       ├── train.csv, val.csv, test.csv
 │       ├── train_audio.csv, val_audio.csv, test_audio.csv
+│       ├── test_1750.csv, test_1750_audio.csv, mirror_missing.csv
+│       ├── clips/<Show>/<EpId>/<ClipId>.flac   # 3 s clips from the HF mirror (preferred)
 │       ├── audio/
-│       │   └── <Show>/<EpId>.wav    # e.g. audio/HeStutters/0.wav
+│       │   └── <Show>/<EpId>.wav    # full episodes (fallback for the legacy scripts)
+│       ├── noise_train/, noise_test/            # ESC-50 folds 1-4 / DEMAND (Phase 2)
 │       ├── hubert_baseline.pt       # checkpoints sit next to the manifests
 │       └── ...other *.pt, asr_features_*.csv
 ├── sep28k/                          # raw SEP-28k release (only for sep28k_prepare.py)
@@ -100,6 +116,26 @@ Fluency-AI/
 │   └── SEP-28k_episodes.csv
 └── seed-vc/                         # optional, Seed-VC repo (asr.py demo audio)
 ```
+
+## Training and evaluation (`src/stutter/`)
+
+All acoustic experiments run through one configurable module. The configs in `configs/`
+replace the old per-experiment scripts:
+
+```bash
+python -m stutter.train --config configs/phase1/ft_hubert.yaml --set train.epochs=2   # PYTHONPATH=src
+python -m stutter.evaluate --run-dir outputs/ft_hubert --split test
+python -m stutter.report --runs outputs/* --out results/phase1.md
+pytest                                                                                 # tests/
+```
+
+- `configs/legacy/*.yaml` reproduce the original frozen-encoder experiments (baseline, weighted, multilayer).
+- Experiments are tracked in a local MLflow store (`mlflow.db` at the repo root). Browse them with
+  `mlflow ui --backend-store-uri sqlite:///mlflow.db`. Set `STUTTER_MLFLOW=0` to turn tracking off.
+- GPU runs go to Kaggle (`kaggle/launch.py push --kernel <name> --jobs kaggle/jobs/<file>.json`). The `fluency-data`
+  kernel builds the dataset from public sources (`src/build_dataset.py`), and job kernels attach it.
+  `launch.py pull` downloads the outputs and replays them into MLflow.
+- Model selection uses validation macro F1 only. The test set is evaluated once per selected model.
 
 ## Repository Structure
 

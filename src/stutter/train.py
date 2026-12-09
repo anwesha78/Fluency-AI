@@ -1,6 +1,6 @@
 """Train one configuration and select the checkpoint on the validation set.
 
-    python -m stutter.train --config configs/phase1/hubert_ft.yaml \
+    python -m stutter.train --config configs/phase1/ft_hubert.yaml \
         [--set train.epochs=1 --set train.batch_size=4] [--limit 64]
 
 The test split is never read here; see stutter.evaluate.
