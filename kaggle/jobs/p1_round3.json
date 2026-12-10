@@ -1,0 +1,194 @@
+[
+ {
+  "name": "r3_wavlm_s42",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_s42",
+   "--set",
+   "seed=42"
+  ]
+ },
+ {
+  "name": "r3_wavlm_spec_s42",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_spec_s42",
+   "--set",
+   "seed=42",
+   "--set",
+   "model.spec_augment.mask_time_prob=0.05",
+   "--set",
+   "model.spec_augment.mask_feature_prob=0.0"
+  ]
+ },
+ {
+  "name": "r3_wavlm_asr_s42",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_asr_s42",
+   "--set",
+   "seed=42",
+   "--set",
+   "data.asr_features={train: asr_features_train.csv, val: asr_features_val.csv, test: asr_features_test.csv}"
+  ]
+ },
+ {
+  "name": "r3_wavlm_spec_asr_s42",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_spec_asr_s42",
+   "--set",
+   "seed=42",
+   "--set",
+   "model.spec_augment.mask_time_prob=0.05",
+   "--set",
+   "model.spec_augment.mask_feature_prob=0.0",
+   "--set",
+   "data.asr_features={train: asr_features_train.csv, val: asr_features_val.csv, test: asr_features_test.csv}"
+  ]
+ },
+ {
+  "name": "r3_wavlm_s43",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_s43",
+   "--set",
+   "seed=43"
+  ]
+ },
+ {
+  "name": "r3_wavlm_spec_s43",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_spec_s43",
+   "--set",
+   "seed=43",
+   "--set",
+   "model.spec_augment.mask_time_prob=0.05",
+   "--set",
+   "model.spec_augment.mask_feature_prob=0.0"
+  ]
+ },
+ {
+  "name": "r3_wavlm_asr_s43",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_asr_s43",
+   "--set",
+   "seed=43",
+   "--set",
+   "data.asr_features={train: asr_features_train.csv, val: asr_features_val.csv, test: asr_features_test.csv}"
+  ]
+ },
+ {
+  "name": "r3_wavlm_spec_asr_s43",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_spec_asr_s43",
+   "--set",
+   "seed=43",
+   "--set",
+   "model.spec_augment.mask_time_prob=0.05",
+   "--set",
+   "model.spec_augment.mask_feature_prob=0.0",
+   "--set",
+   "data.asr_features={train: asr_features_train.csv, val: asr_features_val.csv, test: asr_features_test.csv}"
+  ]
+ },
+ {
+  "name": "r3_wavlm_s44",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_s44",
+   "--set",
+   "seed=44"
+  ]
+ },
+ {
+  "name": "r3_wavlm_spec_s44",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_spec_s44",
+   "--set",
+   "seed=44",
+   "--set",
+   "model.spec_augment.mask_time_prob=0.05",
+   "--set",
+   "model.spec_augment.mask_feature_prob=0.0"
+  ]
+ },
+ {
+  "name": "r3_wavlm_asr_s44",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_asr_s44",
+   "--set",
+   "seed=44",
+   "--set",
+   "data.asr_features={train: asr_features_train.csv, val: asr_features_val.csv, test: asr_features_test.csv}"
+  ]
+ },
+ {
+  "name": "r3_wavlm_spec_asr_s44",
+  "cmd": [
+   "-m",
+   "stutter.train",
+   "--config",
+   "configs/phase1/ft_wavlm.yaml",
+   "--set",
+   "name=r3_wavlm_spec_asr_s44",
+   "--set",
+   "seed=44",
+   "--set",
+   "model.spec_augment.mask_time_prob=0.05",
+   "--set",
+   "model.spec_augment.mask_feature_prob=0.0",
+   "--set",
+   "data.asr_features={train: asr_features_train.csv, val: asr_features_val.csv, test: asr_features_test.csv}"
+  ]
+ }
+]
