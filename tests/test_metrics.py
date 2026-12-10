@@ -1,3 +1,4 @@
+import pytest
 import numpy as np
 from sklearn.metrics import f1_score
 
@@ -55,3 +56,21 @@ def test_paired_bootstrap_detects_a_better_model():
     bad = np.where(rng.random(500) < 0.5, y, (y + 1) % 6)
     delta, lo, hi, p_not_better = paired_bootstrap(y, good, bad, n_boot=300)
     assert delta > 0 and lo > 0 and p_not_better < 0.01
+
+
+def test_ensemble_averages_probabilities_on_aligned_clips():
+    import numpy as np
+    import pandas as pd
+    from stutter.ensemble import PROB_COLUMNS, average_predictions
+
+    keys = pd.DataFrame({"Show": ["A", "A", "B"], "EpId": [0, 0, 1], "ClipId": [0, 1, 0],
+                         "label": [0, 1, 2]})
+    p1 = np.eye(6)[[0, 0, 2]] * 0.9 + 0.1 / 6
+    p2 = np.eye(6)[[0, 1, 1]] * 0.6 + 0.4 / 6
+    a = keys.assign(**dict(zip(PROB_COLUMNS, p1.T)))
+    b = keys.assign(**dict(zip(PROB_COLUMNS, p2.T))).iloc[::-1]  # different row order
+    ens = average_predictions([a, b])
+    assert np.allclose(ens[PROB_COLUMNS].to_numpy(), (p1 + p2) / 2)
+    assert ens["pred"].tolist() == [0, 0, 2]
+    with pytest.raises(ValueError):
+        average_predictions([a, b.assign(label=[5, 5, 5])])

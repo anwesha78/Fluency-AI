@@ -9,6 +9,7 @@ configurations chosen on validation.
 """
 
 import argparse
+import glob
 import json
 from pathlib import Path
 
@@ -35,7 +36,19 @@ def load_run(run_dir, device):
     return model.to(device).eval(), cfg, ckpt
 
 
-def evaluate(run_dir, split, manifest=None, asr_csv=None):
+def find_run_dir(pattern):
+    """A run folder, or a glob matching exactly one (e.g. on a mounted Kaggle input)."""
+    if Path(pattern).is_dir():
+        return Path(pattern)
+    matches = [Path(p) for p in glob.glob(pattern, recursive=True) if Path(p).is_dir()]
+    if len(matches) != 1:
+        raise FileNotFoundError(f"{pattern}: {len(matches)} matching run folders")
+    return matches[0]
+
+
+def evaluate(run_dir, split, manifest=None, asr_csv=None, out_dir=None):
+    out_dir = Path(out_dir or run_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     device = get_device()
     model, cfg, ckpt = load_run(run_dir, device)
     df = read_manifest(resolve_data_path(manifest or f"{split}_audio.csv"))
@@ -57,14 +70,14 @@ def evaluate(run_dir, split, manifest=None, asr_csv=None):
     out["label"], out["pred"] = y, pred
     for i, label in enumerate(LABELS):
         out[f"p_{label}"] = probs[:, i]
-    out.to_csv(Path(run_dir) / f"predictions_{split}.csv", index=False)
+    out.to_csv(out_dir / f"predictions_{split}.csv", index=False)
 
     metrics = classification_metrics(y, pred)
     groups = (df["Show"].astype(str) + "/" + df["EpId"].astype(str)).to_numpy()
     metrics["macro_f1_ci95"] = bootstrap_ci(y, pred, macro_f1, groups=groups)
     metrics["accuracy_ci95"] = bootstrap_ci(y, pred, lambda a, b: float((a == b).mean()),
                                             groups=groups)
-    (Path(run_dir) / f"metrics_{split}.json").write_text(json.dumps(metrics, indent=2))
+    (out_dir / f"metrics_{split}.json").write_text(json.dumps(metrics, indent=2))
     return metrics
 
 
@@ -74,8 +87,10 @@ def main():
     parser.add_argument("--split", default="test")
     parser.add_argument("--manifest", help="defaults to <split>_audio.csv")
     parser.add_argument("--asr-features", help="ASR feature CSV for fusion runs")
+    parser.add_argument("--out-dir", help="where to write predictions/metrics (default: run dir)")
     args = parser.parse_args()
-    m = evaluate(args.run_dir, args.split, args.manifest, args.asr_features)
+    m = evaluate(find_run_dir(args.run_dir), args.split, args.manifest, args.asr_features,
+                 args.out_dir)
     lo, hi = m["macro_f1_ci95"]
     print(yaml.safe_dump({k: m[k] for k in ("n", "accuracy", "macro_f1", "weighted_f1")}))
     print(f"macro F1 95% CI (episode bootstrap): [{lo:.4f}, {hi:.4f}]")

@@ -94,7 +94,8 @@ def worker(gpu, queue, results):
                    FLUENCY_DATA_DIR=str(DATA), STUTTER_OUTPUT_DIR=str(WORK / "outputs"),
                    STUTTER_MLFLOW="0", STUTTER_GIT_COMMIT=GIT_COMMIT,  # noqa: F821
                    TOKENIZERS_PARALLELISM="false")
-        cmd = [part.replace("{WORK}", str(WORK)).replace("{DATA}", str(DATA)) for part in job["cmd"]]
+        cmd = [part.replace("{WORK}", str(WORK)).replace("{DATA}", str(DATA))
+               .replace("{INPUT}", str(KAGGLE / "input")) for part in job["cmd"]]
         logfile = WORK / "logs" / f"{job['name']}.log"
         logfile.parent.mkdir(parents=True, exist_ok=True)
         log(f"GPU{gpu} start {job['name']}: {' '.join(cmd)}")
