@@ -1,0 +1,28 @@
+[
+ {
+  "name": "final_test",
+  "cmd": [
+   "-m",
+   "stutter.evaluate",
+   "--run-dir",
+   "{INPUT}/**/outputs/r3_wavlm_s42",
+   "--split",
+   "test",
+   "--out-dir",
+   "{WORK}/outputs/final_wavlm"
+  ]
+ },
+ {
+  "name": "final_test_1750",
+  "cmd": [
+   "-m",
+   "stutter.evaluate",
+   "--run-dir",
+   "{INPUT}/**/outputs/r3_wavlm_s42",
+   "--split",
+   "test_1750",
+   "--out-dir",
+   "{WORK}/outputs/final_wavlm"
+  ]
+ }
+]
