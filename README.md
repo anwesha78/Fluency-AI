@@ -8,15 +8,22 @@ Fluency AI is a BTech major project for detecting speech disfluencies, correctin
 
 The project has completed SEP-28k dataset preparation, episode-level train/validation/test splitting, audio coverage auditing, CNN, Wav2Vec2, and HuBERT experiments, temporal-context experiments, Whisper transcript auditing, and ASR feature extraction development.
 
+Phase 1 of the upgrade is complete: the baseline was reproduced, three SSL encoders were fine-tuned and compared, class-imbalance fixes, augmentation and Whisper-feature fusion were ablated, and the final model was tested once (see results/phase1.md).
+
 ## Current Best Acoustic Model
 
-The current strongest acoustic model is a frozen `facebook/hubert-base-ls960` encoder with mean pooling and a lightweight classifier.
+Fine-tuned `microsoft/wavlm-base-plus` (top 4 layers trained, learnable weighted sum of layers,
+attention pooling), selected on validation only (`configs/phase1/ft_wavlm.yaml`).
 
-- Accuracy: **63.89%**
-- Macro Precision: **55.16%**
-- Macro Recall: **40.87%**
-- Macro F1: **44.11%**
-- Weighted F1: **59.67%**
+| Test set | Accuracy | Macro F1 [95% CI] | Weighted F1 | Δ macro F1 vs baseline |
+|---|---:|---:|---:|---:|
+| Full test (2,441 clips) | 73.41% | **63.42%** [59.1, 66.7] | 72.68% | +20.3 pts [+18.6, +23.2] |
+| Published subset (1,750 clips) | 74.00% | **63.99%** [58.5, 68.3] | 73.76% | +20.3 pts [+18.3, +23.8] |
+
+The previous best, a frozen `facebook/hubert-base-ls960` with mean pooling, was published at
+63.89% accuracy / 44.11% macro F1 on the 1,750 clips. It reproduces at 63.43% / 43.71%.
+Per-class F1, confusion matrices, every validation run and the selection rationale are in
+[results/phase1.md](results/phase1.md).
 
 ## Dataset
 
@@ -182,9 +189,9 @@ Fluency-AI/
 
 ## Planned Work
 
-1. Complete efficient ASR feature extraction.
-2. Train HuBERT + ASR multimodal fusion.
-3. Compare multimodal performance against the 63.89% HuBERT baseline.
+1. ~~Complete efficient ASR feature extraction.~~ Done (`stutter.asr_cache`).
+2. ~~Train acoustic + ASR multimodal fusion.~~ Done: no gain over fine-tuned WavLM (results/phase1.md).
+3. Robustness to noise (20/10/5/0 dB SNR), error analysis, and ONNX int8 export with CPU benchmarks (Phase 2).
 4. Implement disfluency-aware text correction.
 5. Integrate TTS.
 6. Integrate Seed-VC reconstruction.
