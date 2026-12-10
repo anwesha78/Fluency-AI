@@ -1,0 +1,38 @@
+[
+ {
+  "name": "noisy_final",
+  "cmd": [
+   "-m",
+   "stutter.noisy_eval",
+   "--run-dir",
+   "{INPUT}/**/outputs/r3_wavlm_s42",
+   "--snr",
+   "20",
+   "10",
+   "5",
+   "0",
+   "--noise-dir",
+   "noise_test",
+   "--out-dir",
+   "{WORK}/outputs/noisy_final"
+  ]
+ },
+ {
+  "name": "noisy_baseline",
+  "cmd": [
+   "-m",
+   "stutter.noisy_eval",
+   "--run-dir",
+   "{INPUT}/**/outputs/baseline",
+   "--snr",
+   "20",
+   "10",
+   "5",
+   "0",
+   "--noise-dir",
+   "noise_test",
+   "--out-dir",
+   "{WORK}/outputs/noisy_baseline"
+  ]
+ }
+]

@@ -74,3 +74,21 @@ def test_ensemble_averages_probabilities_on_aligned_clips():
     assert ens["pred"].tolist() == [0, 0, 2]
     with pytest.raises(ValueError):
         average_predictions([a, b.assign(label=[5, 5, 5])])
+
+
+def test_noise_plan_is_paired_and_snr_is_exact():
+    import torch
+    from stutter.augment import mix_at_snr
+    from stutter.noisy_eval import noise_plan
+
+    noises = {"A": torch.randn(100_000), "B": torch.randn(80_000)}
+    plan = noise_plan(50, noises, seed=0)
+    assert plan == noise_plan(50, noises, seed=0)          # same clip -> same noise, every run
+    assert plan[:10] == noise_plan(10, noises, seed=0)      # independent of how many clips
+    assert {env for env, _ in plan} == {"A", "B"}
+    clean = torch.randn(48_000)
+    for snr in (20, 0):
+        mixed = mix_at_snr(clean, noises["A"][:48_000], snr)
+        noise = mixed - clean
+        measured = 10 * torch.log10(clean.pow(2).mean() / noise.pow(2).mean())
+        assert abs(measured.item() - snr) < 1e-3
