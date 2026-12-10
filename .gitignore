@@ -59,3 +59,4 @@ mlruns/
 mlflow.db
 outputs/
 kaggle_runs/
+models/
