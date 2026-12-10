@@ -10,6 +10,8 @@ The project has completed SEP-28k dataset preparation, episode-level train/valid
 
 Phase 1 of the upgrade is complete: the baseline was reproduced, three SSL encoders were fine-tuned and compared, class-imbalance fixes, augmentation and Whisper-feature fusion were ablated, and the final model was tested once (see results/phase1.md).
 
+Phase 2 is complete: robustness to unseen DEMAND noise (macro F1 −16% relative at 0 dB vs −30% for the baseline), an error analysis per confusion pair (docs/error_analysis.md), and ONNX export with int8 quantisation (117 MB, ~87 ms per 3 s clip on an M2 CPU, −1.1 pts macro F1). See results/phase2.md.
+
 ## Current Best Acoustic Model
 
 Fine-tuned `microsoft/wavlm-base-plus` (top 4 layers trained, learnable weighted sum of layers,
@@ -191,7 +193,7 @@ Fluency-AI/
 
 1. ~~Complete efficient ASR feature extraction.~~ Done (`stutter.asr_cache`).
 2. ~~Train acoustic + ASR multimodal fusion.~~ Done: no gain over fine-tuned WavLM (results/phase1.md).
-3. Robustness to noise (20/10/5/0 dB SNR), error analysis, and ONNX int8 export with CPU benchmarks (Phase 2).
+3. ~~Robustness to noise, error analysis, ONNX int8 export with CPU benchmarks.~~ Done (results/phase2.md).
 4. Implement disfluency-aware text correction.
 5. Integrate TTS.
 6. Integrate Seed-VC reconstruction.
