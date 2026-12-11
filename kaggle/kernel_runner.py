@@ -108,9 +108,17 @@ def worker(gpu, queue, results):
         print(logfile.read_text()[-3000:], flush=True)
 
 
+def install_packages():
+    pkgs = globals().get("PIP", [])
+    if pkgs:
+        log(f"pip install {' '.join(pkgs)}")
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *pkgs])
+
+
 def main():
     WORK.mkdir(parents=True, exist_ok=True)
     unpack_code()
+    install_packages()
     prepare_data()
     import torch
 

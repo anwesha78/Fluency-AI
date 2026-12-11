@@ -44,19 +44,21 @@ def code_tarball(commit):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def build_script(jobs_file, commit):
+def build_script(jobs_file, commit, pip=()):
     jobs = json.loads(Path(jobs_file).read_text())
     header = (f"CODE_TARBALL = {code_tarball(commit)!r}\n"
               f"GIT_COMMIT = {commit!r}\n"
-              f"JOBS = {json.dumps(jobs)}\n\n")
+              f"JOBS = {json.dumps(jobs)}\n"
+              f"PIP = {json.dumps(list(pip))}\n\n")
     return header + (ROOT / "kaggle/kernel_runner.py").read_text(), jobs
 
 
-def push(kernel, jobs_file, allow_dirty=False, cpu=False, data_kernel=DATA_KERNEL, extra_sources=()):
+def push(kernel, jobs_file, allow_dirty=False, cpu=False, data_kernel=DATA_KERNEL, extra_sources=(),
+         datasets=(), pip=()):
     if sh("git", "status", "--porcelain", "src", "configs", cwd=ROOT).strip() and not allow_dirty:
         raise SystemExit("src/ or configs/ has uncommitted changes; commit first")
     commit = sh("git", "rev-parse", "HEAD", cwd=ROOT).strip()
-    script, jobs = build_script(jobs_file, commit)
+    script, jobs = build_script(jobs_file, commit, pip)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         (tmp / "run.py").write_text(script)
@@ -69,7 +71,7 @@ def push(kernel, jobs_file, allow_dirty=False, cpu=False, data_kernel=DATA_KERNE
             "is_private": True,
             "enable_gpu": not cpu,
             "enable_internet": True,  # Hugging Face / dataset downloads
-            "dataset_sources": [],
+            "dataset_sources": list(datasets),  # public Kaggle datasets, e.g. LibriStutter
             "competition_sources": [],
             "kernel_sources": ([f"{USER}/{data_kernel}"] if data_kernel else [])
                               + [f"{USER}/{k}" for k in extra_sources],
@@ -106,13 +108,17 @@ def main():
     parser.add_argument("--no-data", action="store_true", help="do not attach the data kernel")
     parser.add_argument("--extra-source", action="append", default=[],
                         help="also attach this kernel's output, e.g. one holding asr/*.csv")
+    parser.add_argument("--dataset", action="append", default=[],
+                        help="attach a Kaggle dataset, e.g. danimarch/libristutter-unchanged")
+    parser.add_argument("--pip", action="append", default=[],
+                        help="pip package to install in the kernel before the jobs start")
     parser.add_argument("--out", help="build: where to write run.py (local dry run)")
     args = parser.parse_args()
     if args.action == "build":
-        Path(args.out).write_text(build_script(args.jobs, "dry-run")[0])
+        Path(args.out).write_text(build_script(args.jobs, "dry-run", args.pip)[0])
     elif args.action == "push":
         push(args.kernel, args.jobs, args.allow_dirty, args.cpu,
-             None if args.no_data else DATA_KERNEL, args.extra_source)
+             None if args.no_data else DATA_KERNEL, args.extra_source, args.dataset, args.pip)
     elif args.action == "status":
         status(args.kernel)
     else:
