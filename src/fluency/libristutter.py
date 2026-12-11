@@ -76,12 +76,34 @@ def inventory(out):
         print("README", k, v[:2000])
 
 
+def gold(out):
+    """Original LibriSpeech transcripts (*.trans.txt) for every LibriStutter utterance.
+
+    The raynardj 'LibriSpeech-transcript.csv' turned out to be ASR output, not the
+    corpus text (e.g. 'a golf, a society' for 'A GULF A SOCIETY'), so it cannot be
+    the reference. The corpus text is upper case without punctuation; WER
+    normalises case and punctuation anyway.
+    """
+    ann_dir, _ = find_dirs()
+    want = {p.stem for p in ann_dir.rglob("*.csv")}
+    rows, seen = [], set()
+    for t in INPUT.rglob("*.trans.txt"):
+        for line in t.read_text().splitlines():
+            uid, _, text = line.partition(" ")
+            if uid in want and uid not in seen:
+                seen.add(uid)
+                rows.append({"uid": uid, "gold": text, "source": str(t.relative_to(INPUT))})
+    pd.DataFrame(rows).sort_values("uid").to_csv(out, index=False)
+    print(f"gold transcripts for {len(rows)}/{len(want)} LibriStutter utterances -> {out}")
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["inventory"])
+    ap.add_argument("action", choices=["inventory", "gold"])
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    inventory(a.out)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    (inventory if a.action == "inventory" else gold)(a.out)
 
 
 if __name__ == "__main__":

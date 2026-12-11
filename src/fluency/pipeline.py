@@ -1,6 +1,12 @@
-"""End-to-end analysis: audio -> VAD -> verbatim Whisper -> detector -> corrected text.
+"""End-to-end analysis: audio -> VAD -> Whisper -> detector -> corrected text.
 
-    python -m fluency.pipeline path/to/audio.wav [--llm] [--out result.json]
+    python -m fluency.pipeline path/to/audio.wav [--mode accurate|fast] [--llm] [--out result.json]
+
+Two ASR modes, chosen on LibriStutter dev speakers (results/phase3.md):
+  accurate  plain Whisper decode -> rules gives the corrected text (best dev WER);
+            a second, verbatim decode (with loop/early-stop fallback) gives the
+            disfluency timeline. Two Whisper passes.
+  fast      one verbatim decode feeds both. Slightly worse text (not significant on test).
 
 Every stage is timed separately so latency can be reported per stage and as a
 real-time factor (processing time / audio duration).
@@ -18,10 +24,11 @@ from fluency.detect import Detector, annotate_words, events, frame_probs
 
 class Pipeline:
     def __init__(self, asr_model="openai/whisper-small", onnx_path=None, run_dir=None,
-                 threshold=0.5, hop_s=0.5, verbatim=True, device=None):
+                 threshold=0.6, hop_s=0.5, mode="accurate", device=None):
         from fluency.asr import Transcriber
 
-        self.asr = Transcriber(asr_model, device=device, verbatim=verbatim)
+        self.asr = Transcriber(asr_model, device=device, verbatim=True)
+        self.mode = mode
         self.det = Detector(onnx_path=onnx_path, run_dir=run_dir)
         self.threshold, self.hop_s = threshold, hop_s
 
@@ -40,17 +47,25 @@ class Pipeline:
         segments = vad_segments(wav)
         lap("vad")
         words = transcribe_segments(self.asr, wav, segments)
-        lap("asr")
+        lap("asr_verbatim")
+        text_words = words
+        if self.mode == "accurate":
+            text_words = [dict(w) for w in transcribe_segments(self.asr, wav, segments, verbatim=False)]
+            lap("asr_plain")
         starts, probs = self.det.windows(wav, hop_s=self.hop_s)
         fp = frame_probs(starts, probs, dur)
         annotate_words(words, fp)
+        if text_words is not words:
+            annotate_words(text_words, fp)
         evs = events(fp, self.threshold)
         lap("detect")
-        rule = correct(words, threshold=self.threshold)
+        rule = correct(text_words, threshold=self.threshold)
         lap("correct_rule")
         out = {"duration_s": round(dur, 3), "segments": segments, "words": words, "events": evs,
                "window_starts": [round(float(s), 2) for s in starts], "window_probs": probs.round(4).tolist(),
-               "verbatim_text": " ".join(w["text"] for w in words), "rule": rule}
+               "verbatim_text": " ".join(w["text"] for w in words),
+               "asr_text": " ".join(w["text"] for w in text_words), "text_words": text_words,
+               "rule": rule, "mode": self.mode}
         if llm:
             from fluency.llm_correct import llm_correct
 
@@ -66,10 +81,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("audio")
     ap.add_argument("--asr-model", default="openai/whisper-small")
+    ap.add_argument("--mode", default="accurate", choices=["accurate", "fast"])
     ap.add_argument("--llm", action="store_true")
     ap.add_argument("--out")
     a = ap.parse_args()
-    res = Pipeline(a.asr_model).analyse(load_audio(a.audio), llm=a.llm)
+    res = Pipeline(a.asr_model, mode=a.mode).analyse(load_audio(a.audio), llm=a.llm)
     print("verbatim :", res["verbatim_text"])
     print("rule     :", res["rule"]["text"])
     if "llm" in res:

@@ -1,0 +1,1 @@
+[{"name":"gold","cmd":["-m","fluency.libristutter","gold","--out","{WORK}/outputs/libristutter_gold.csv"]}]

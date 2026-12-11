@@ -84,27 +84,49 @@ def wer_from(parts, idx):
 
 
 # ---------------------------------------------------------------- text correction
+def guarded_words(rec, model):
+    """Exact offline replay of Transcriber's fallback: per VAD chunk, use the plain
+    decode wherever the verbatim decode fails decode_failed() (both decodes were
+    run on the same chunks on Kaggle)."""
+    from fluency.asr import decode_failed
+
+    v = rec["asr"][f"{model}|verbatim"]["words"]
+    p = rec["asr"][f"{model}|plain"]["words"]
+    out, n_fail = [], 0
+    for s, e in rec["segments"]:
+        vw = [w for w in v if s - 1e-6 <= w["start"] < e]
+        if decode_failed(vw, s, e):
+            n_fail += 1
+            vw = [w for w in p if s - 1e-6 <= w["start"] < e]
+        out += vw
+    return [dict(w) for w in out], n_fail
+
+
 def systems_for(rec, det, threshold, llm):
     """All candidate outputs for one utterance -> {name: text}."""
     out = {}
+    fp = frame_probs(np.array(det["starts"]), np.array(det["probs"]), rec["duration_s"])
+    variants = {}
     for key, asr in rec["asr"].items():
         model, mode = key.split("|")
-        words = [dict(w) for w in asr["words"]]
-        out[f"{model} {mode}: no correction"] = " ".join(w["text"] for w in words)
-        if mode != "verbatim":
-            continue
-        fp = frame_probs(np.array(det["starts"]), np.array(det["probs"]), rec["duration_s"])
+        variants[f"{model} {mode}"] = [dict(w) for w in asr["words"]]
+        if mode == "verbatim" and f"{model}|plain" in rec["asr"]:
+            variants[f"{model} verbatim+guard"], out.setdefault("_fallbacks", {})[model] = \
+                guarded_words(rec, model)
+    for name, words in variants.items():
         annotate_words(words, fp)
-        out[f"{model} verbatim: rules"] = correct(words, use_detector=False)["text"]
-        out[f"{model} verbatim: rules + detector"] = correct(words, threshold=threshold)["text"]
-        if llm and model == MAIN:
+        out[f"{name}: no correction"] = " ".join(w["text"] for w in words)
+        out[f"{name}: rules"] = correct(words, use_detector=False)["text"]
+        if "verbatim" in name:
+            out[f"{name}: rules + detector"] = correct(words, threshold=threshold)["text"]
+        if llm and name == f"{MAIN} verbatim+guard":
             from fluency.llm_correct import llm_correct
 
             for hints in (False, True):
                 r = llm_correct(words, hints=hints, threshold=threshold)
                 tag = "LLM + detector hints" if hints else "LLM"
-                out[f"{model} verbatim: {tag}"] = r["corrected"]
-                out[f"{model} verbatim: {tag} (deletion-only)"] = r["text_projected"]
+                out[f"{name}: {tag}"] = r["corrected"]
+                out[f"{name}: {tag} (deletion-only)"] = r["text_projected"]
                 out.setdefault("_inserted", {})[tag] = r["inserted_words"]
     return out
 
@@ -133,6 +155,8 @@ def score_text(subset, asr, det, split, threshold, llm, embed=True):
             e = st.encode([outs[r["uid"]][n] for r in rows], normalize_embeddings=True)
             cos = (e * e_ref).sum(1)
             res[n]["embed_cos"] = cluster_boot(spk, lambda i, c=cos: c[i].mean())
+    res["_fallback_chunks"] = int(sum(outs[r["uid"]].get("_fallbacks", {}).get(MAIN, 0) for r in rows))
+    res["_chunks"] = int(sum(len(a[r["uid"]]["segments"]) for r in rows))
     if llm:
         ins = [outs[r["uid"]].get("_inserted", {}) for r in rows]
         res["_llm_inserted_words"] = {k: int(sum(x.get(k, 0) for x in ins)) for k in ("LLM", "LLM + detector hints")}
@@ -221,13 +245,17 @@ def main():
     gate_dev = {}
     for t in grid:
         res, *_ = score_text(subset, asr, det, "dev", t, llm=False, embed=False)
-        gate_dev[t] = res[f"{MAIN} verbatim: rules + detector"]["wer"][0]
+        gate_dev[t] = res[f"{MAIN} verbatim+guard: rules + detector"]["wer"][0]
     t_gate = min(grid, key=lambda t: (gate_dev[t], -t))
     report["dev"] = {"localisation_f1_by_threshold": {t: loc_dev[t]["event_f1"] for t in grid},
                      "chosen_event_threshold": t_loc, "gating_wer_by_threshold": gate_dev,
                      "chosen_gating_threshold": t_gate}
     dev_res, *_ = score_text(subset, asr, det, "dev", t_gate, llm=a.llm, embed=False)
     report["dev"]["text"] = dev_res
+    # The shipped corrector must output corrected text for any input, so the choice
+    # is among systems that apply a correction step to the main (CPU) ASR model.
+    cands = [n for n in dev_res if not n.startswith("_") and n.startswith(MAIN) and "no correction" not in n]
+    report["dev"]["chosen_text_system"] = min(cands, key=lambda n: dev_res[n]["wer"][0])
 
     # 2. test, once, with the dev choices.
     res, parts, spk, outs, rows = score_text(subset, asr, det, "test", t_gate, llm=a.llm)
@@ -235,10 +263,14 @@ def main():
     base = f"{MAIN} verbatim: no correction"
     report["test"]["delta_wer_vs_verbatim"] = {n: paired_delta(parts[base], parts[n], spk)
                                                for n in parts if n != base}
+    # "Does correction beat letting Whisper clean up on its own?"
+    plain = f"{MAIN} plain: no correction"
+    report["test"]["delta_wer_vs_plain_whisper"] = {n: paired_delta(parts[plain], parts[n], spk)
+                                                    for n in parts if n != plain}
     report["test"]["examples"] = [{"uid": r["uid"], "reference": r["reference"],
                                    **{n: outs[r["uid"]][n] for n in parts}}
                                   for r in rows if outs[r["uid"]][base] != outs[r["uid"]].get(
-                                      f"{MAIN} verbatim: rules + detector")][:15]
+                                      f"{MAIN} verbatim+guard: rules + detector")][:15]
     sep_path = sorted(Path(a.data).rglob("sep_test_asr.jsonl"))
     if sep_path:
         report["sep_visible_disfluency"] = sep_verbatim(read_jsonl(sep_path[0]))

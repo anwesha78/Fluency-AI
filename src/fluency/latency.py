@@ -23,16 +23,17 @@ def main():
     ap.add_argument("audio", nargs="+")
     ap.add_argument("--asr-model", default="openai/whisper-small")
     ap.add_argument("--device", default="cpu")
+    ap.add_argument("--mode", default="accurate", choices=["accurate", "fast"])
     ap.add_argument("--llm", action="store_true")
     ap.add_argument("--out")
     a = ap.parse_args()
-    pipe = Pipeline(a.asr_model, device=a.device)
+    pipe = Pipeline(a.asr_model, device=a.device, mode=a.mode)
     wavs = [load_audio(p) for p in a.audio]
     pipe.analyse(wavs[0])  # warm-up
     runs = [pipe.analyse(w, llm=a.llm) for w in wavs]
     stages = list(runs[0]["timing_s"])
     rep = {"machine": f"{platform.machine()} {platform.processor()} {os.cpu_count()} cores",
-           "asr_model": a.asr_model, "device": a.device, "detector": pipe.det.backend,
+           "asr_model": a.asr_model, "mode": a.mode, "device": a.device, "detector": pipe.det.backend,
            "n_files": len(runs), "audio_s_median": float(np.median([r["duration_s"] for r in runs])),
            "stage_s_median": {s: round(float(np.median([r["timing_s"][s] for r in runs])), 3) for s in stages},
            "rtf_median": round(float(np.median([r["rtf"] for r in runs])), 3),
