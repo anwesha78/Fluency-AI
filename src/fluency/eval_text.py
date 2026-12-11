@@ -229,10 +229,24 @@ def sep_verbatim(sep):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="outputs/kaggle/fluency-p3-stage1")
+    ap.add_argument("--gold", default="outputs/kaggle/fluency-p3-gold/outputs/libristutter_gold.csv")
     ap.add_argument("--llm", action="store_true")
     ap.add_argument("--out", default="results/phase3_stage1.json")
     a = ap.parse_args()
     subset = read_jsonl(find(a.data, "ls_subset.jsonl"))
+    # Reference = original LibriSpeech corpus text (see libristutter.gold); the
+    # transcript CSV used on Kaggle turned out to be ASR output.
+    gold_csv = Path(a.gold)
+    if not gold_csv.exists():
+        raise SystemExit(f"{gold_csv} missing: run kaggle/jobs/p3_gold.json first")
+    import pandas as pd
+
+    gold = dict(pd.read_csv(gold_csv)[["uid", "gold"]].values)
+    missing = [r["uid"] for r in subset if r["uid"] not in gold]
+    if missing:
+        raise SystemExit(f"no gold transcript for {missing[:5]}")
+    for r in subset:
+        r["reference_csv"], r["reference"] = r["reference"], gold[r["uid"]]
     asr = read_jsonl(find(a.data, "ls_asr.jsonl"))
     det = read_jsonl(find(a.data, "ls_det.jsonl"))
     report = {"n_utts": {s: sum(r["split"] == s for r in subset) for s in ("dev", "test")},

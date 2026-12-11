@@ -12,6 +12,8 @@ Phase 1 of the upgrade is complete: the baseline was reproduced, three SSL encod
 
 Phase 2 is complete: robustness to unseen DEMAND noise (macro F1 −16% relative at 0 dB vs −30% for the baseline), an error analysis per confusion pair (docs/error_analysis.md), and ONNX export with int8 quantisation (117 MB, ~87 ms per 3 s clip on an M2 CPU, −1.1 pts macro F1). See results/phase2.md.
 
+Phase 3 Stage 1 (analysis pipeline) is done: Silero VAD → Whisper-small with word timestamps → WavLM int8 detector over sliding 3 s windows → rule-based correction. On LibriStutter (33 unseen speakers), the corrected text scores 7.1% WER against the intended text, 1.0 point [0.3, 1.7] better than Whisper alone, and the detector localises stutters with event F1 0.85. The pipeline runs at real-time factor 0.58 on an M2 CPU. See results/phase3.md.
+
 ## Current Best Acoustic Model
 
 Fine-tuned `microsoft/wavlm-base-plus` (top 4 layers trained, learnable weighted sum of layers,

@@ -14,3 +14,9 @@ mlflow>=3.0
 pytest
 kaggle
 tabulate
+# Phase 3 pipeline
+silero-vad
+onnxruntime
+jiwer
+sentence-transformers
+requests

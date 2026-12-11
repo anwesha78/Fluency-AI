@@ -1,0 +1,18 @@
+{
+ "machine": "arm64 arm 8 cores",
+ "asr_model": "openai/whisper-small",
+ "mode": "fast",
+ "device": "cpu",
+ "detector": "onnx:model_int8.onnx",
+ "n_files": 12,
+ "audio_s_median": 15.1025,
+ "stage_s_median": {
+  "vad": 0.054,
+  "asr_verbatim": 3.252,
+  "detect": 2.833,
+  "correct_rule": 0.0,
+  "total": 6.213
+ },
+ "rtf_median": 0.404,
+ "rtf_p90": 0.814
+}

@@ -24,13 +24,15 @@ from fluency.detect import Detector, annotate_words, events, frame_probs
 
 class Pipeline:
     def __init__(self, asr_model="openai/whisper-small", onnx_path=None, run_dir=None,
-                 threshold=0.6, hop_s=0.5, mode="accurate", device=None):
+                 threshold=0.6, event_threshold=0.3, hop_s=0.5, mode="accurate", device=None):
+        # Both thresholds were chosen on LibriStutter dev speakers: event_threshold by
+        # localisation F1, threshold (detector gating of ambiguous text edits) by WER.
         from fluency.asr import Transcriber
 
         self.asr = Transcriber(asr_model, device=device, verbatim=True)
         self.mode = mode
         self.det = Detector(onnx_path=onnx_path, run_dir=run_dir)
-        self.threshold, self.hop_s = threshold, hop_s
+        self.threshold, self.event_threshold, self.hop_s = threshold, event_threshold, hop_s
 
     def analyse(self, wav, llm=False, llm_hints=True):
         from fluency.asr import transcribe_segments
@@ -57,7 +59,7 @@ class Pipeline:
         annotate_words(words, fp)
         if text_words is not words:
             annotate_words(text_words, fp)
-        evs = events(fp, self.threshold)
+        evs = events(fp, self.event_threshold)
         lap("detect")
         rule = correct(text_words, threshold=self.threshold)
         lap("correct_rule")

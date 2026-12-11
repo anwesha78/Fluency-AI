@@ -1,0 +1,747 @@
+{
+ "n_utts": {
+  "dev": 102,
+  "test": 198
+ },
+ "n_speakers": {
+  "dev": 17,
+  "test": 33
+ },
+ "dev": {
+  "localisation_f1_by_threshold": {
+   "0.3": 0.805,
+   "0.4": 0.776,
+   "0.5": 0.72,
+   "0.6": 0.661,
+   "0.7": 0.575
+  },
+  "chosen_event_threshold": 0.3,
+  "gating_wer_by_threshold": {
+   "0.3": 0.07401224262659989,
+   "0.4": 0.07401224262659989,
+   "0.5": 0.07401224262659989,
+   "0.6": 0.07401224262659989,
+   "0.7": 0.07429048414023372
+  },
+  "chosen_gating_threshold": 0.6,
+  "text": {
+   "whisper-small verbatim: no correction": {
+    "wer": [
+     0.24151363383416805,
+     0.15693660679370128,
+     0.33981200209221857
+    ],
+    "sub_per100": 5.29,
+    "del_per100": 1.78,
+    "ins_per100": 17.08
+   },
+   "whisper-small verbatim: rules": {
+    "wer": [
+     0.10907067334446299,
+     0.08240720981503419,
+     0.13811597598783631
+    ],
+    "sub_per100": 2.87,
+    "del_per100": 4.28,
+    "ins_per100": 3.76
+   },
+   "whisper-small verbatim: rules + detector": {
+    "wer": [
+     0.10851419031719532,
+     0.08156671972270212,
+     0.13739274347596678
+    ],
+    "sub_per100": 2.87,
+    "del_per100": 4.28,
+    "ins_per100": 3.7
+   },
+   "whisper-small verbatim+guard: no correction": {
+    "wer": [
+     0.1293823038397329,
+     0.11178103451966691,
+     0.1462282449009396
+    ],
+    "sub_per100": 2.84,
+    "del_per100": 0.72,
+    "ins_per100": 9.38
+   },
+   "whisper-small verbatim+guard: rules": {
+    "wer": [
+     0.07456872565386756,
+     0.060263980395147534,
+     0.08997515478033549
+    ],
+    "sub_per100": 2.78,
+    "del_per100": 0.86,
+    "ins_per100": 3.81
+   },
+   "whisper-small verbatim+guard: rules + detector": {
+    "wer": [
+     0.07401224262659989,
+     0.05967721156285817,
+     0.08988277408834092
+    ],
+    "sub_per100": 2.78,
+    "del_per100": 0.86,
+    "ins_per100": 3.76
+   },
+   "whisper-small plain: no correction": {
+    "wer": [
+     0.05898720089037284,
+     0.047013740491888875,
+     0.07269001210072124
+    ],
+    "sub_per100": 2.78,
+    "del_per100": 0.39,
+    "ins_per100": 2.73
+   },
+   "whisper-small plain: rules": {
+    "wer": [
+     0.052587646076794656,
+     0.041721013423141086,
+     0.06457885702497479
+    ],
+    "sub_per100": 2.75,
+    "del_per100": 0.5,
+    "ins_per100": 2.0
+   },
+   "whisper-large-v3-turbo verbatim: no correction": {
+    "wer": [
+     0.15247634947134112,
+     0.07516536048761191,
+     0.23230448888690208
+    ],
+    "sub_per100": 3.73,
+    "del_per100": 0.17,
+    "ins_per100": 11.35
+   },
+   "whisper-large-v3-turbo verbatim: rules": {
+    "wer": [
+     0.06455203116304953,
+     0.041629168141222916,
+     0.09059487920727696
+    ],
+    "sub_per100": 1.59,
+    "del_per100": 2.37,
+    "ins_per100": 2.5
+   },
+   "whisper-large-v3-turbo verbatim: rules + detector": {
+    "wer": [
+     0.0642737896494157,
+     0.04133554017089879,
+     0.09059487920727696
+    ],
+    "sub_per100": 1.59,
+    "del_per100": 2.37,
+    "ins_per100": 2.48
+   },
+   "_fallback_chunks": 7,
+   "_chunks": 111
+  },
+  "chosen_text_system": "whisper-small plain: rules"
+ },
+ "test": {
+  "text": {
+   "whisper-small verbatim: no correction": {
+    "wer": [
+     0.2971215056739552,
+     0.21324781466422257,
+     0.3920632052459343
+    ],
+    "sub_per100": 7.31,
+    "del_per100": 2.53,
+    "ins_per100": 19.87,
+    "embed_cos": [
+     0.865998387336731,
+     0.8402843415737152,
+     0.889143081009388
+    ]
+   },
+   "whisper-small verbatim: rules": {
+    "wer": [
+     0.15554940492665376,
+     0.10698121321416666,
+     0.21379335466473917
+    ],
+    "sub_per100": 3.18,
+    "del_per100": 6.91,
+    "ins_per100": 5.47,
+    "embed_cos": [
+     0.8838251829147339,
+     0.8597461953759193,
+     0.9063605353236198
+    ]
+   },
+   "whisper-small verbatim: rules + detector": {
+    "wer": [
+     0.15568779407694436,
+     0.10705281289814206,
+     0.21419255557353614
+    ],
+    "sub_per100": 3.18,
+    "del_per100": 6.93,
+    "ins_per100": 5.45,
+    "embed_cos": [
+     0.8838150501251221,
+     0.859705901145935,
+     0.906385424733162
+    ]
+   },
+   "whisper-small verbatim+guard: no correction": {
+    "wer": [
+     0.13534458898422363,
+     0.11714170145372425,
+     0.15493854784640285
+    ],
+    "sub_per100": 2.8,
+    "del_per100": 1.08,
+    "ins_per100": 9.66,
+    "embed_cos": [
+     0.9041942358016968,
+     0.8932552635669708,
+     0.915134908258915
+    ]
+   },
+   "whisper-small verbatim+guard: rules": {
+    "wer": [
+     0.07998892886797675,
+     0.06373365494448181,
+     0.09797483880941081
+    ],
+    "sub_per100": 2.71,
+    "del_per100": 1.41,
+    "ins_per100": 3.87,
+    "embed_cos": [
+     0.9161563515663147,
+     0.904881440103054,
+     0.9276630118489265
+    ]
+   },
+   "whisper-small verbatim+guard: rules + detector": {
+    "wer": [
+     0.08012731801826736,
+     0.06394515676990413,
+     0.09825089306204679
+    ],
+    "sub_per100": 2.71,
+    "del_per100": 1.44,
+    "ins_per100": 3.86,
+    "embed_cos": [
+     0.9161461591720581,
+     0.9048414692282677,
+     0.9276697799563408
+    ]
+   },
+   "whisper-small plain: no correction": {
+    "wer": [
+     0.08054248546913922,
+     0.0559303650561212,
+     0.11122125904461212
+    ],
+    "sub_per100": 3.16,
+    "del_per100": 1.07,
+    "ins_per100": 3.83,
+    "embed_cos": [
+     0.9174415469169617,
+     0.9069112226366997,
+     0.9272409126162529
+    ]
+   },
+   "whisper-small plain: rules": {
+    "wer": [
+     0.07099363409908663,
+     0.047726860338645746,
+     0.10138569656281622
+    ],
+    "sub_per100": 3.13,
+    "del_per100": 1.37,
+    "ins_per100": 2.6,
+    "embed_cos": [
+     0.9199503064155579,
+     0.9092976167798043,
+     0.9297731876373291
+    ]
+   },
+   "whisper-large-v3-turbo verbatim: no correction": {
+    "wer": [
+     0.15721007473014115,
+     0.08726585313283275,
+     0.24745673389392156
+    ],
+    "sub_per100": 3.82,
+    "del_per100": 0.18,
+    "ins_per100": 11.72,
+    "embed_cos": [
+     0.9241803884506226,
+     0.900605209171772,
+     0.9414646089076996
+    ]
+   },
+   "whisper-large-v3-turbo verbatim: rules": {
+    "wer": [
+     0.08040409631884861,
+     0.04259071594013464,
+     0.13327731171775586
+    ],
+    "sub_per100": 1.87,
+    "del_per100": 2.42,
+    "ins_per100": 3.75,
+    "embed_cos": [
+     0.9328742623329163,
+     0.9103362664580346,
+     0.9491219535470009
+    ]
+   },
+   "whisper-large-v3-turbo verbatim: rules + detector": {
+    "wer": [
+     0.08068087461942984,
+     0.04270433443859566,
+     0.13328077336272956
+    ],
+    "sub_per100": 1.87,
+    "del_per100": 2.45,
+    "ins_per100": 3.75,
+    "embed_cos": [
+     0.9328607320785522,
+     0.9103152111172677,
+     0.9491204380989074
+    ]
+   },
+   "_fallback_chunks": 15,
+   "_chunks": 206
+  },
+  "localisation": {
+   "threshold": 0.3,
+   "event_recall": 0.755,
+   "event_precision": 0.963,
+   "event_f1": 0.846,
+   "recall_by_type": {
+    "phrase_rep": "73/82 = 0.89",
+    "prolongation": "42/85 = 0.49",
+    "sound_rep": "62/75 = 0.83",
+    "word_rep": "72/88 = 0.82"
+   },
+   "frame_auc": 0.885,
+   "n_events_pred": 241
+  },
+  "delta_wer_vs_verbatim": {
+   "whisper-small verbatim: rules": [
+    -0.14157210074730142,
+    -0.20474052079862734,
+    -0.09113939098146914
+   ],
+   "whisper-small verbatim: rules + detector": [
+    -0.14143371159701082,
+    -0.20460736010203667,
+    -0.09107579307755641
+   ],
+   "whisper-small verbatim+guard: no correction": [
+    -0.16177691668973154,
+    -0.2571182081395249,
+    -0.07320350870182732
+   ],
+   "whisper-small verbatim+guard: rules": [
+    -0.21713257680597842,
+    -0.31073919826960406,
+    -0.13537198750326987
+   ],
+   "whisper-small verbatim+guard: rules + detector": [
+    -0.21699418765568781,
+    -0.31087212986751417,
+    -0.13497435291925683
+   ],
+   "whisper-small plain: no correction": [
+    -0.21657902020481595,
+    -0.31082794087351767,
+    -0.1261592057047724
+   ],
+   "whisper-small plain: rules": [
+    -0.22612787157486855,
+    -0.3191955306131662,
+    -0.13899459593349356
+   ],
+   "whisper-large-v3-turbo verbatim: no correction": [
+    -0.13991143094381403,
+    -0.25165008136408656,
+    -0.026981065597425077
+   ],
+   "whisper-large-v3-turbo verbatim: rules": [
+    -0.21671740935510658,
+    -0.307015245226837,
+    -0.141058837408815
+   ],
+   "whisper-large-v3-turbo verbatim: rules + detector": [
+    -0.21644063105452532,
+    -0.3068812458522683,
+    -0.14065530141640753
+   ]
+  },
+  "delta_wer_vs_plain_whisper": {
+   "whisper-small verbatim: no correction": [
+    0.21657902020481595,
+    0.1261592057047724,
+    0.31082794087351767
+   ],
+   "whisper-small verbatim: rules": [
+    0.07500691945751453,
+    0.024821394862484476,
+    0.13701200520811152
+   ],
+   "whisper-small verbatim: rules + detector": [
+    0.07514530860780513,
+    0.025372138168948597,
+    0.1371456551592864
+   ],
+   "whisper-small verbatim+guard: no correction": [
+    0.05480210351508441,
+    0.019243508904262976,
+    0.08173861412915238
+   ],
+   "whisper-small verbatim+guard: rules": [
+    -0.0005535566011624776,
+    -0.03420368604910105,
+    0.02604844770281339
+   ],
+   "whisper-small verbatim+guard: rules + detector": [
+    -0.0004151674508718617,
+    -0.033930406966357025,
+    0.02618107006522178
+   ],
+   "whisper-small plain: rules": [
+    -0.009548851370052597,
+    -0.017019469804732967,
+    -0.0029439697516185394
+   ],
+   "whisper-large-v3-turbo verbatim: no correction": [
+    0.07666758926100192,
+    0.009366002244243268,
+    0.1644319618254872
+   ],
+   "whisper-large-v3-turbo verbatim: rules": [
+    -0.00013838915029061594,
+    -0.042914021323229044,
+    0.05417373279641395
+   ],
+   "whisper-large-v3-turbo verbatim: rules + detector": [
+    0.00013838915029061594,
+    -0.04251160707310692,
+    0.05434446776034892
+   ]
+  },
+  "examples": [
+   {
+    "uid": "87-121553-0028",
+    "reference": "WHEN I NARRATED THAT NO SECOND HAD THE GOOD WHICH IN THE FIFTH LIGHT IS ENCLOSED NOW OPE THINE EYES TO WHAT I ANSWER THEE AND THOU SHALT SEE THY CREED AND MY DISCOURSE FIT IN THE TRUTH AS CENTRE IN A CIRCLE THAT WHICH CAN DIE",
+    "whisper-small verbatim: no correction": "When I narrated that no second had the good which in the fifth- in the fifth- in the fifth light is enclosed. Now, opeth I not, when I rise to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as center in a circle. That which can die,",
+    "whisper-small verbatim: rules": "When I narrated that no second had the good which in the fifth light is enclosed. Now, opeth I not, when I rise to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as center in a circle. That which can die,",
+    "whisper-small verbatim: rules + detector": "When I narrated that no second had the good which in the fifth light is enclosed. Now, opeth I not, when I rise to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as center in a circle. That which can die,",
+    "whisper-small verbatim+guard: no correction": "When I narrated that no second had the good which in the fifth- in the fifth- in the fifth light is enclosed. Now, opeth I not, when I rise to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as center in a circle. That which can die,",
+    "whisper-small verbatim+guard: rules": "When I narrated that no second had the good which in the fifth light is enclosed. Now, opeth I not, when I rise to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as center in a circle. That which can die,",
+    "whisper-small verbatim+guard: rules + detector": "When I narrated that no second had the good which in the fifth light is enclosed. Now, opeth I not, when I rise to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as center in a circle. That which can die,",
+    "whisper-small plain: no correction": "when I narrated that no second had the good which in the fifth light is enclosed. Now, open thy eyes when I rise to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as center in a circle, that which can die.",
+    "whisper-small plain: rules": "When I narrated that no second had the good which in the fifth light is enclosed. Now, open thy eyes when I rise to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as center in a circle, that which can die.",
+    "whisper-large-v3-turbo verbatim: no correction": "when I narrated that no second had the good which in the fifth light is enclosed. Now open thine eyes to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as centre in a circle. That which can die,",
+    "whisper-large-v3-turbo verbatim: rules": "When I narrated that no second had the good which in the fifth light is enclosed. Now open thine eyes to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as centre in a circle. That which can die,",
+    "whisper-large-v3-turbo verbatim: rules + detector": "When I narrated that no second had the good which in the fifth light is enclosed. Now open thine eyes to what I answer thee, and thou shalt see thy creed and my discourse fit in the truth as centre in a circle. That which can die,"
+   },
+   {
+    "uid": "87-121553-0044",
+    "reference": "AND IF IT DO REMAIN SAY IN WHAT MANNER AFTER YE ARE AGAIN MADE VISIBLE IT CAN BE THAT IT INJURE NOT YOUR SIGHT AS BY A GREATER GLADNESS URGED AND DRAWN THEY WHO ARE DANCING IN A RING SOMETIMES UPLIFT THEIR VOICES AND THEIR MOTIONS QUICKEN",
+    "whisper-small verbatim: no correction": "And if it do remain, say in what manner, after ye are again made visible. It can be that it injure not your sight. As by a greater- greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken,",
+    "whisper-small verbatim: rules": "And if it do remain, say in what manner, after ye are again made visible. It can be that it injure not your sight. As by a greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken,",
+    "whisper-small verbatim: rules + detector": "And if it do remain, say in what manner, after ye are again made visible. It can be that it injure not your sight. As by a greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken,",
+    "whisper-small verbatim+guard: no correction": "And if it do remain, say in what manner, after ye are again made visible. It can be that it injure not your sight. As by a greater- greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken,",
+    "whisper-small verbatim+guard: rules": "And if it do remain, say in what manner, after ye are again made visible. It can be that it injure not your sight. As by a greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken,",
+    "whisper-small verbatim+guard: rules + detector": "And if it do remain, say in what manner, after ye are again made visible. It can be that it injure not your sight. As by a greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken,",
+    "whisper-small plain: no correction": "And if it do remain, say in what manner, after ye are again made visible. It can be that it injure not your sight. As by a greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken.",
+    "whisper-small plain: rules": "And if it do remain, say in what manner, after ye are again made visible. It can be that it injure not your sight. As by a greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken.",
+    "whisper-large-v3-turbo verbatim: no correction": "And if it do remain, say in what manner, after ye are again made visible, it can be that it injure not your sight. As by a greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken,",
+    "whisper-large-v3-turbo verbatim: rules": "And if it do remain, say in what manner, after ye are again made visible, it can be that it injure not your sight. As by a greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken,",
+    "whisper-large-v3-turbo verbatim: rules + detector": "And if it do remain, say in what manner, after ye are again made visible, it can be that it injure not your sight. As by a greater gladness urged and drawn, they who are dancing in a ring sometimes uplift their voices, and their motions quicken,"
+   },
+   {
+    "uid": "87-121553-0050",
+    "reference": "NOR SOLE FOR THEM PERHAPS BUT FOR THE MOTHERS THE FATHERS AND THE REST WHO HAD BEEN DEAR OR EVER THEY BECAME ETERNAL FLAMES AND LO ALL ROUND ABOUT OF EQUAL BRIGHTNESS AROSE A LUSTRE OVER WHAT WAS THERE LIKE AN HORIZON THAT IS CLEARING UP",
+    "whisper-small verbatim: no correction": "Nor so for them perhaps, and perhaps, and perhaps before the mothers, the fathers and the rest who had been de- de- de- here or ever they became eternal flames, and lo, all round, all round, all round about of equal brightness arose a luster over what was there, like a horizon that is clearing up.",
+    "whisper-small verbatim: rules": "Nor so for them perhaps, and perhaps before the mothers, the fathers and the rest who had been de here or ever they became eternal flames, and lo, all round about of equal brightness arose a luster over what was there, like a horizon that is clearing up.",
+    "whisper-small verbatim: rules + detector": "Nor so for them perhaps, and perhaps before the mothers, the fathers and the rest who had been de here or ever they became eternal flames, and lo, all round about of equal brightness arose a luster over what was there, like a horizon that is clearing up.",
+    "whisper-small verbatim+guard: no correction": "Nor so for them perhaps, and perhaps, and perhaps before the mothers, the fathers and the rest who had been de- de- de- here or ever they became eternal flames, and lo, all round, all round, all round about of equal brightness arose a luster over what was there, like a horizon that is clearing up.",
+    "whisper-small verbatim+guard: rules": "Nor so for them perhaps, and perhaps before the mothers, the fathers and the rest who had been de here or ever they became eternal flames, and lo, all round about of equal brightness arose a luster over what was there, like a horizon that is clearing up.",
+    "whisper-small verbatim+guard: rules + detector": "Nor so for them perhaps, and perhaps before the mothers, the fathers and the rest who had been de here or ever they became eternal flames, and lo, all round about of equal brightness arose a luster over what was there, like a horizon that is clearing up.",
+    "whisper-small plain: no correction": "Nor so for them perhaps, and perhaps, and perhaps before the mothers, the fathers and the rest who had been dearer or ever they became eternal flames, and lo, all round, all round, all round about of equal brightness arose a luster over what was there, like a horizon that is clearing up.",
+    "whisper-small plain: rules": "Nor so for them perhaps, and perhaps before the mothers, the fathers and the rest who had been dearer or ever they became eternal flames, and lo, all round about of equal brightness arose a luster over what was there, like a horizon that is clearing up.",
+    "whisper-large-v3-turbo verbatim: no correction": "nor so for them perhaps, but for the mothers, the fathers, and the rest who had been dear or ever they became eternal flames. And lo, all round about, of equal brightness, arose a lustre over what was there, like a horizon that is clearing up,",
+    "whisper-large-v3-turbo verbatim: rules": "Nor so for them perhaps, but for the mothers, the fathers, and the rest who had been dear or ever they became eternal flames. And lo, all round about, of equal brightness, arose a lustre over what was there, like a horizon that is clearing up,",
+    "whisper-large-v3-turbo verbatim: rules + detector": "Nor so for them perhaps, but for the mothers, the fathers, and the rest who had been dear or ever they became eternal flames. And lo, all round about, of equal brightness, arose a lustre over what was there, like a horizon that is clearing up,"
+   },
+   {
+    "uid": "87-121553-0064",
+    "reference": "SO THAT FIRE SEEMED IT BEHIND ALABASTER THUS PITEOUS DID ANCHISES SHADE REACH FORWARD IF ANY FAITH OUR GREATEST MUSE DESERVE WHEN IN ELYSIUM HE HIS SON PERCEIVED",
+    "whisper-small verbatim: no correction": "So that fire seemed- so that fire seemed it behind alabaster. Thus piteous did Ankaise's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-small verbatim: rules": "So that fire seemed it behind alabaster. Thus piteous did Ankaise's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-small verbatim: rules + detector": "So that fire seemed it behind alabaster. Thus piteous did Ankaise's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-small verbatim+guard: no correction": "So that fire seemed- so that fire seemed it behind alabaster. Thus piteous did Ankaise's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-small verbatim+guard: rules": "So that fire seemed it behind alabaster. Thus piteous did Ankaise's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-small verbatim+guard: rules + detector": "So that fire seemed it behind alabaster. Thus piteous did Ankaise's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-small plain: no correction": "so that fire seemed it behind alabaster. Thus piteous did Ankaise's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-small plain: rules": "So that fire seemed it behind alabaster. Thus piteous did Ankaise's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-large-v3-turbo verbatim: no correction": "So that fire seemed it behind alabaster. Thus piteous did Anchises's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-large-v3-turbo verbatim: rules": "So that fire seemed it behind alabaster. Thus piteous did Anchises's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived.",
+    "whisper-large-v3-turbo verbatim: rules + detector": "So that fire seemed it behind alabaster. Thus piteous did Anchises's shade reach forward, if any faith our greatest muse deserve, when in Elysium he his son perceived."
+   },
+   {
+    "uid": "87-121553-0074",
+    "reference": "AND WHO A HUNDRED YEARS AND MORE HAS CIRCLED ROUND THE MOUNT ON THE FIRST CORNICE A SON OF MINE AND THY GREAT GRANDSIRE WAS WELL IT BEHOVES THEE THAT THE LONG FATIGUE THOU SHOULDST FOR HIM MAKE SHORTER WITH THY WORKS FLORENCE WITHIN THE ANCIENT BOUNDARY",
+    "whisper-small verbatim: no correction": "And who a hundred years and more has circled- and- and- and- and- round the mount on the first cornice, a son of mine and thy great grand sire was. Well it behoves thee that the long fatigue, thou shoulds for him make sh- and thou shoulds for him make sh- thou shoulds for him make shorter with thy works. Florence, within the ancient boundary,",
+    "whisper-small verbatim: rules": "And who a hundred years and more has circled and round the mount on the first cornice, a son of mine and thy great grand sire was. Well it behoves thee that the long fatigue, thou shoulds for him make sh and thou shoulds for him make sh thou shoulds for him make shorter with thy works. Florence, within the ancient boundary,",
+    "whisper-small verbatim: rules + detector": "And who a hundred years and more has circled and round the mount on the first cornice, a son of mine and thy great grand sire was. Well it behoves thee that the long fatigue, thou shoulds for him make sh and thou shoulds for him make sh thou shoulds for him make shorter with thy works. Florence, within the ancient boundary,",
+    "whisper-small verbatim+guard: no correction": "And who a hundred years and more has circled- and- and- and- and- round the mount on the first cornice, a son of mine and thy great grand sire was. Well it behoves thee that the long fatigue, thou shoulds for him make sh- and thou shoulds for him make sh- thou shoulds for him make shorter with thy works. Florence, within the ancient boundary,",
+    "whisper-small verbatim+guard: rules": "And who a hundred years and more has circled and round the mount on the first cornice, a son of mine and thy great grand sire was. Well it behoves thee that the long fatigue, thou shoulds for him make sh and thou shoulds for him make sh thou shoulds for him make shorter with thy works. Florence, within the ancient boundary,",
+    "whisper-small verbatim+guard: rules + detector": "And who a hundred years and more has circled and round the mount on the first cornice, a son of mine and thy great grand sire was. Well it behoves thee that the long fatigue, thou shoulds for him make sh and thou shoulds for him make sh thou shoulds for him make shorter with thy works. Florence, within the ancient boundary,",
+    "whisper-small plain: no correction": "And who a hundred years and more has circled round the mount on the first cornice, a son of mine and thy great-grandsire was. Well it behoves thee that the long fatigue thou shouldst for him make shudder with thy works. Florence, within the ancient boundary,",
+    "whisper-small plain: rules": "And who a hundred years and more has circled round the mount on the first cornice, a son of mine and thy great-grandsire was. Well it behoves thee that the long fatigue thou shouldst for him make shudder with thy works. Florence, within the ancient boundary,",
+    "whisper-large-v3-turbo verbatim: no correction": "and who a hundred years and more has circled round the mount on the first cornice, a son of mine and thy great-grandsire was. Well it behoves thee that the long fatigue thou shouldst for him make shorter with thy works. Florence, within the ancient boundary,",
+    "whisper-large-v3-turbo verbatim: rules": "And who a hundred years and more has circled round the mount on the first cornice, a son of mine and thy great-grandsire was. Well it behoves thee that the long fatigue thou shouldst for him make shorter with thy works. Florence, within the ancient boundary,",
+    "whisper-large-v3-turbo verbatim: rules + detector": "And who a hundred years and more has circled round the mount on the first cornice, a son of mine and thy great-grandsire was. Well it behoves thee that the long fatigue thou shouldst for him make shorter with thy works. Florence, within the ancient boundary,"
+   },
+   {
+    "uid": "103-1240-0043",
+    "reference": "OLD ENOUGH TO BE OF SOME USE IN DOING CHORES RIGHT OFF AND YOUNG ENOUGH TO BE TRAINED UP PROPER WE MEAN TO GIVE HIM A GOOD HOME AND SCHOOLING WE HAD A TELEGRAM FROM MISSUS ALEXANDER SPENCER TODAY THE MAIL MAN BROUGHT IT FROM THE STATION SAYING THEY WERE COMING ON THE FIVE THIRTY TRAIN TONIGHT",
+    "whisper-small verbatim: no correction": "Old enough to- old enough to be of some use in doing chores, right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We- oh, oh, oh, oh, oh, oh, oh, we had a telegram from Mrs. Alexander Spen- oh, Alexander Spencer today, the mailman brought it from the station, saying they were coming on the 5.30 train to- night.",
+    "whisper-small verbatim: rules": "Old enough to be of some use in doing chores, right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We oh, we had a telegram from Mrs. Alexander Spen oh, Alexander Spencer today, the mailman brought it from the station, saying they were coming on the 5.30 train to night.",
+    "whisper-small verbatim: rules + detector": "Old enough to be of some use in doing chores, right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We oh, we had a telegram from Mrs. Alexander Spen oh, Alexander Spencer today, the mailman brought it from the station, saying they were coming on the 5.30 train to night.",
+    "whisper-small verbatim+guard: no correction": "old enough to be of some use in doing chores, right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We had a telegram from Mrs. Alexander Spencer to-day, the mailman brought it from the station, saying they were coming on the 5.30 train to-night.",
+    "whisper-small verbatim+guard: rules": "Old enough to be of some use in doing chores, right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We had a telegram from Mrs. Alexander Spencer to-day, the mailman brought it from the station, saying they were coming on the 5.30 train to-night.",
+    "whisper-small verbatim+guard: rules + detector": "Old enough to be of some use in doing chores, right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We had a telegram from Mrs. Alexander Spencer to-day, the mailman brought it from the station, saying they were coming on the 5.30 train to-night.",
+    "whisper-small plain: no correction": "old enough to be of some use in doing chores, right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We had a telegram from Mrs. Alexander Spencer to-day, the mailman brought it from the station, saying they were coming on the 5.30 train to-night.",
+    "whisper-small plain: rules": "Old enough to be of some use in doing chores, right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We had a telegram from Mrs. Alexander Spencer to-day, the mailman brought it from the station, saying they were coming on the 5.30 train to-night.",
+    "whisper-large-v3-turbo verbatim: no correction": "Old enough to be of some use in doing chores right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We had a telegram from Mrs. Alexander Spencer to-day, the mailman brought it from the station, saying they were coming on the five-thirty train to-night.",
+    "whisper-large-v3-turbo verbatim: rules": "Old enough to be of some use in doing chores right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We had a telegram from Mrs. Alexander Spencer to-day, the mailman brought it from the station, saying they were coming on the five-thirty train to-night.",
+    "whisper-large-v3-turbo verbatim: rules + detector": "Old enough to be of some use in doing chores right off, and young enough to be trained up proper. We mean to give him a good home and schooling. We had a telegram from Mrs. Alexander Spencer to-day, the mailman brought it from the station, saying they were coming on the five-thirty train to-night."
+   },
+   {
+    "uid": "103-1240-0050",
+    "reference": "AND THEN NOVA SCOTIA IS RIGHT CLOSE TO THE ISLAND IT ISN'T AS IF WE WERE GETTING HIM FROM ENGLAND OR THE STATES HE CAN'T BE MUCH DIFFERENT FROM OURSELVES WELL I HOPE IT WILL TURN OUT ALL RIGHT SAID MISSUS RACHEL IN A TONE THAT PLAINLY INDICATED HER PAINFUL DOUBTS",
+    "whisper-small verbatim: no correction": "And then Nova Scotia's right close to the island. It isn't as if we were getting- getting- getting him from- from England or the States. He can't be much different from ourselves. Well, I hope it will turn out all right,\" said Mrs. Rachel, Rachel, Rachel in a tone that plainly indicated her painful doubts.",
+    "whisper-small verbatim: rules": "And then Nova Scotia's right close to the island. It isn't as if we were getting him from England or the States. He can't be much different from ourselves. Well, I hope it will turn out all right,\" said Mrs. Rachel in a tone that plainly indicated her painful doubts.",
+    "whisper-small verbatim: rules + detector": "And then Nova Scotia's right close to the island. It isn't as if were getting him from England or the States. He can't be much different from ourselves. Well, I hope it will turn out all right,\" said Mrs. Rachel in a tone that plainly indicated her painful doubts.",
+    "whisper-small verbatim+guard: no correction": "And then Nova Scotia's right close to the island. It isn't as if we were getting- getting- getting him from- from England or the States. He can't be much different from ourselves. Well, I hope it will turn out all right,\" said Mrs. Rachel, Rachel, Rachel in a tone that plainly indicated her painful doubts.",
+    "whisper-small verbatim+guard: rules": "And then Nova Scotia's right close to the island. It isn't as if we were getting him from England or the States. He can't be much different from ourselves. Well, I hope it will turn out all right,\" said Mrs. Rachel in a tone that plainly indicated her painful doubts.",
+    "whisper-small verbatim+guard: rules + detector": "And then Nova Scotia's right close to the island. It isn't as if were getting him from England or the States. He can't be much different from ourselves. Well, I hope it will turn out all right,\" said Mrs. Rachel in a tone that plainly indicated her painful doubts.",
+    "whisper-small plain: no correction": "and then Nova Scotia is right close to the island. It isn't as if we were getting him from England or the States. He can't be much different from ourselves.\" \"'Well, I hope it will turn out all right,' said Mrs. Rachel, in a tone that plainly indicated her painful doubts.",
+    "whisper-small plain: rules": "And then Nova Scotia is right close to the island. It isn't as if we were getting him from England or the States. He can't be much different from ourselves.\" \"'Well, I hope it will turn out all right,' said Mrs. Rachel, in a tone that plainly indicated her painful doubts.",
+    "whisper-large-v3-turbo verbatim: no correction": "And then Nova Scotia's right close to the island. It isn't as if we were getting him from England or the States. He can't be much different from ourselves. \"'Well, I hope it will turn out all right,' said Mrs. Rachel, Rachel, Rachel, in a tone that plainly indicated her painful doubts.",
+    "whisper-large-v3-turbo verbatim: rules": "And then Nova Scotia's right close to the island. It isn't as if we were getting him from England or the States. He can't be much different from ourselves. \"'Well, I hope it will turn out all right,' said Mrs. Rachel, in a tone that plainly indicated her painful doubts.",
+    "whisper-large-v3-turbo verbatim: rules + detector": "And then Nova Scotia's right close to the island. It isn't as if were getting him from England or the States. He can't be much different from ourselves. \"'Well, I hope it will turn out all right,' said Mrs. Rachel, in a tone that plainly indicated her painful doubts."
+   },
+   {
+    "uid": "103-1241-0001",
+    "reference": "OR A HOLLOW WHERE WILD PLUMS HUNG OUT THEIR FILMY BLOOM THE AIR WAS SWEET WITH THE BREATH OF MANY APPLE ORCHARDS AND THE MEADOWS SLOPED AWAY IN THE DISTANCE TO HORIZON MISTS OF PEARL AND PURPLE WHILE THE LITTLE BIRDS SANG AS IF IT WERE THE ONE DAY OF SUMMER IN ALL THE YEAR",
+    "whisper-small verbatim: no correction": "Or a hollow where wild plums hung out their filmy bloom. The air was- or I- I- I- I- I was sweet with the breath of many apple orchards, and the meadow sloped away in the distance to horizon mists of pearl and purple, while the little bird sang as if it were the one day of summer and all the year.",
+    "whisper-small verbatim: rules": "Or a hollow where wild plums hung out their filmy bloom. The air was or I was sweet with the breath of many apple orchards, and the meadow sloped away in the distance to horizon mists of pearl and purple, while the little bird sang as if it were the one day of summer and all the year.",
+    "whisper-small verbatim: rules + detector": "Or a hollow where wild plums hung out their filmy bloom. The air was or I was sweet with the breath of many apple orchards, and the meadow sloped away in the distance to horizon mists of pearl and purple, while the little bird sang as if it were the one day of summer and all the year.",
+    "whisper-small verbatim+guard: no correction": "Or a hollow where wild plums hung out their filmy bloom. The air was- or I- I- I- I- I was sweet with the breath of many apple orchards, and the meadow sloped away in the distance to horizon mists of pearl and purple, while the little bird sang as if it were the one day of summer and all the year.",
+    "whisper-small verbatim+guard: rules": "Or a hollow where wild plums hung out their filmy bloom. The air was or I was sweet with the breath of many apple orchards, and the meadow sloped away in the distance to horizon mists of pearl and purple, while the little bird sang as if it were the one day of summer and all the year.",
+    "whisper-small verbatim+guard: rules + detector": "Or a hollow where wild plums hung out their filmy bloom. The air was or I was sweet with the breath of many apple orchards, and the meadow sloped away in the distance to horizon mists of pearl and purple, while the little bird sang as if it were the one day of summer and all the year.",
+    "whisper-small plain: no correction": "or a hollow where wild plums hung out their filmy bloom. The air was\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014",
+    "whisper-small plain: rules": "Or a hollow where wild plums hung out their filmy bloom. The air was\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014or\u2014",
+    "whisper-large-v3-turbo verbatim: no correction": "or a hollow where wild plums hung out their filmy bloom. The air was sweet with the breath of many apple-orchards, and the meadows sloped away in the distance to horizon mists of pearl and purple, while the little birds sang as if it were the one day of summer in all the year.",
+    "whisper-large-v3-turbo verbatim: rules": "Or a hollow where wild plums hung out their filmy bloom. The air was sweet with the breath of many apple-orchards, and the meadows sloped away in the distance to horizon mists of pearl and purple, while the little birds sang as if it were the one day of summer in all the year.",
+    "whisper-large-v3-turbo verbatim: rules + detector": "Or a hollow where wild plums hung out their filmy bloom. The air was sweet with the breath of many apple-orchards, and the meadows sloped away in the distance to horizon mists of pearl and purple, while the little birds sang as if it were the one day of summer in all the year."
+   },
+   {
+    "uid": "103-1241-0009",
+    "reference": "SHE'S A CASE I SHOULD SAY I'M NOT EXPECTING A GIRL SAID MATTHEW BLANKLY IT'S A BOY I'VE COME FOR HE SHOULD BE HERE MISSUS ALEXANDER SPENCER WAS TO BRING HIM OVER FROM NOVA SCOTIA FOR ME THE STATIONMASTER WHISTLED",
+    "whisper-small verbatim: no correction": "She's a case, I should say.",
+    "whisper-small verbatim: rules": "She's a case, I should say.",
+    "whisper-small verbatim: rules + detector": "She's a case, I should say.",
+    "whisper-small verbatim+guard: no correction": "She's a case, I should say.\" I'm not expecting a girl,\" said Matthew blankly. It's a boy I've come for. He should be here. Mrs. Alexander Spencer was to bring him over from Nova Scotia for me. The stationmaster whistled.",
+    "whisper-small verbatim+guard: rules": "She's a case, I should say.\" I'm not expecting a girl,\" said Matthew blankly. It's a boy I've come for. He should be here. Mrs. Alexander Spencer was to bring him over from Nova Scotia for me. The stationmaster whistled.",
+    "whisper-small verbatim+guard: rules + detector": "She's a case, I should say.\" I'm not expecting a girl,\" said Matthew blankly. It's a boy I've come for. He should be here. Mrs. Alexander Spencer was to bring him over from Nova Scotia for me. The stationmaster whistled.",
+    "whisper-small plain: no correction": "She's a case, I should say.\" I'm not expecting a girl,\" said Matthew blankly. It's a boy I've come for. He should be here. Mrs. Alexander Spencer was to bring him over from Nova Scotia for me. The stationmaster whistled.",
+    "whisper-small plain: rules": "She's a case, I should say.\" I'm not expecting a girl,\" said Matthew blankly. It's a boy I've come for. He should be here. Mrs. Alexander Spencer was to bring him over from Nova Scotia for me. The stationmaster whistled.",
+    "whisper-large-v3-turbo verbatim: no correction": "She's a case, I should say. \"'I'm not expecting a girl,' said Matthew, blankly. \"'It's a boy I've come for. He should be here. Mrs. Alexander Spencer was to bring him over from Nova Scotia for me.' The station-master whistled.",
+    "whisper-large-v3-turbo verbatim: rules": "She's a case, I should say. \"'I'm not expecting a girl,' said Matthew, blankly. \"'It's a boy I've come for. He should be here. Mrs. Alexander Spencer was to bring him over from Nova Scotia for me.' The station-master whistled.",
+    "whisper-large-v3-turbo verbatim: rules + detector": "She's a case, I should say. \"'I'm not expecting a girl,' said Matthew, blankly. \"'It's a boy I've come for. He should be here. Mrs. Alexander Spencer was to bring him over from Nova Scotia for me.' The station-master whistled."
+   },
+   {
+    "uid": "103-1241-0028",
+    "reference": "I DO LOVE TO IMAGINE I'M NICE AND PLUMP WITH DIMPLES IN MY ELBOWS WITH THIS MATTHEW'S COMPANION STOPPED TALKING PARTLY BECAUSE SHE WAS OUT OF BREATH AND PARTLY BECAUSE THEY HAD REACHED THE BUGGY NOT ANOTHER WORD DID SHE SAY UNTIL THEY HAD LEFT THE VILLAGE AND WERE DRIVING DOWN A STEEP LITTLE HILL",
+    "whisper-small verbatim: no correction": "I do love to imagine I'm nice and plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, plump, pl",
+    "whisper-small verbatim: rules": "I do love to imagine I'm nice and plump, pl",
+    "whisper-small verbatim: rules + detector": "I do love to imagine I'm nice and plump, pl",
+    "whisper-small verbatim+guard: no correction": "I do love to imagine I'm nice and plump with dimples in my elbows. With this, I\u2014 Matthew's companions stopped talking, partly because she was out of breath, and partly because they had\u2014because they had reached the buggy. Not another word did she say until they had left the village and were driving down a steep little hill.",
+    "whisper-small verbatim+guard: rules": "I do love to imagine I'm nice and plump with dimples in my elbows. With this, I\u2014 Matthew's companions stopped talking, partly because she was out of breath, and partly because they had\u2014because they had reached the buggy. Not another word did she say until they had left the village and were driving down a steep little hill.",
+    "whisper-small verbatim+guard: rules + detector": "I do love to imagine I'm nice and plump with dimples in my elbows. With this, I\u2014 Matthew's companions stopped talking, partly because she was out of breath, and partly because they had\u2014because they had reached the buggy. Not another word did she say until they had left the village and were driving down a steep little hill.",
+    "whisper-small plain: no correction": "I do love to imagine I'm nice and plump with dimples in my elbows. With this, I\u2014 Matthew's companions stopped talking, partly because she was out of breath, and partly because they had\u2014because they had reached the buggy. Not another word did she say until they had left the village and were driving down a steep little hill.",
+    "whisper-small plain: rules": "I do love to imagine I'm nice and plump with dimples in my elbows. With this, I\u2014 Matthew's companions stopped talking, partly because she was out of breath, and partly because they had\u2014because they had reached the buggy. Not another word did she say until they had left the village and were driving down a steep little hill.",
+    "whisper-large-v3-turbo verbatim: no correction": "I do love to imagine I am nice and plump, plump, plump, plump, plump, with dimples in my elbows. With this, this, this, I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I-",
+    "whisper-large-v3-turbo verbatim: rules": "I do love to imagine I am nice and plump, with dimples in my elbows. With this, I",
+    "whisper-large-v3-turbo verbatim: rules + detector": "I do love to imagine I am nice and plump, with dimples in my elbows. With this, I"
+   },
+   {
+    "uid": "289-121652-0011",
+    "reference": "ALTHOUGH PERRAULT'S TALES DIFFER MATERIALLY FROM THOSE WE NOW KNOW UNDER THIS TITLE THEY COMPRISED THE SLEEPING BEAUTY THE FAIRY LITTLE RED RIDING HOOD BLUE BEARD PUSS IN BOOTS",
+    "whisper-small verbatim: no correction": "Although, peros' tales differ materially, e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e- e-",
+    "whisper-small verbatim: rules": "Although, peros' tales differ materially, e",
+    "whisper-small verbatim: rules + detector": "Although, peros' tales differ materially, e",
+    "whisper-small verbatim+guard: no correction": "Although Perot's tales differ materially from those we now know under this title. They comprised the Sleeping Beauty, the Fairy, Little Red Riding Hood, Bluebeard, Puss in Boots,",
+    "whisper-small verbatim+guard: rules": "Although Perot's tales differ materially from those we now know under this title. They comprised the Sleeping Beauty, the Fairy, Little Red Riding Hood, Bluebeard, Puss in Boots,",
+    "whisper-small verbatim+guard: rules + detector": "Although Perot's tales differ materially from those we now know under this title. They comprised the Sleeping Beauty, the Fairy, Little Red Riding Hood, Bluebeard, Puss in Boots,",
+    "whisper-small plain: no correction": "Although Perot's tales differ materially from those we now know under this title. They comprised the Sleeping Beauty, the Fairy, Little Red Riding Hood, Bluebeard, Puss in Boots,",
+    "whisper-small plain: rules": "Although Perot's tales differ materially from those we now know under this title. They comprised the Sleeping Beauty, the Fairy, Little Red Riding Hood, Bluebeard, Puss in Boots,",
+    "whisper-large-v3-turbo verbatim: no correction": "Although Perrault's tales differ materially, or utterly, or utterly, from those we now know under this title. They comprised The Sleeping Beauty, The Fairy, Little Red Riding Hood, Blue Beard, Puss in Boots,",
+    "whisper-large-v3-turbo verbatim: rules": "Although Perrault's tales differ materially, or utterly, from those we now know under this title. They comprised The Sleeping Beauty, The Fairy, Little Red Riding Hood, Blue Beard, Puss in Boots,",
+    "whisper-large-v3-turbo verbatim: rules + detector": "Although Perrault's tales differ materially, or utterly, from those we now know under this title. They comprised The Sleeping Beauty, The Fairy, Little Red Riding Hood, Blue Beard, Puss in Boots,"
+   },
+   {
+    "uid": "289-121652-0024",
+    "reference": "IS OF ABOUT THE SAME DATE AS BOSTON'S THERE LIVED IN A TOWN IN SUSSEX ABOUT THE YEAR SEVENTEEN O FOUR AN OLD WOMAN NAMED MARTHA GOOCH SHE WAS A CAPITAL NURSE AND IN GREAT DEMAND TO CARE FOR NEWLY BORN BABIES THEREFORE",
+    "whisper-small verbatim: no correction": "I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I- I-",
+    "whisper-small verbatim: rules": "I",
+    "whisper-small verbatim: rules + detector": "I",
+    "whisper-small verbatim+guard: no correction": "is of about the same date as Boston's. There lived in a town in Sussex about the year 1704, an old woman named Martha Gooch. She was a capital nurse and in great demand to care for newly born babies. Therefore",
+    "whisper-small verbatim+guard: rules": "Is of about the same date as Boston's. There lived in a town in Sussex about the year 1704, an old woman named Martha Gooch. She was a capital nurse and in great demand to care for newly born babies. Therefore",
+    "whisper-small verbatim+guard: rules + detector": "Is of about the same date as Boston's. There lived in a town in Sussex about the year 1704, an old woman named Martha Gooch. She was a capital nurse and in great demand to care for newly born babies. Therefore",
+    "whisper-small plain: no correction": "is of about the same date as Boston's. There lived in a town in Sussex about the year 1704, an old woman named Martha Gooch. She was a capital nurse and in great demand to care for newly born babies. Therefore",
+    "whisper-small plain: rules": "Is of about the same date as Boston's. There lived in a town in Sussex about the year 1704, an old woman named Martha Gooch. She was a capital nurse and in great demand to care for newly born babies. Therefore",
+    "whisper-large-v3-turbo verbatim: no correction": "is of about the same date as Boston's. There lived in a town in Sussex, about the year, seventeen o four, an old woman named Martha Gooch. She was a capital nurse, and in great demand to care for newly-born babies. Therefore,",
+    "whisper-large-v3-turbo verbatim: rules": "Is of about the same date as Boston's. There lived in a town in Sussex, about the year, seventeen o four, an old woman named Martha Gooch. She was a capital nurse, and in great demand to care for newly-born babies. Therefore,",
+    "whisper-large-v3-turbo verbatim: rules + detector": "Is of about the same date as Boston's. There lived in a town in Sussex, about the year, seventeen o four, an old woman named Martha Gooch. She was a capital nurse, and in great demand to care for newly-born babies. Therefore,"
+   },
+   {
+    "uid": "289-121665-0037",
+    "reference": "AND AFTER PONDERING THE MATTER FOR A TIME SHE BECAME DISCOURAGED AND THINKING SHE WAS NO BETTER OFF THAN BEFORE THE TAILS WERE FOUND SHE BEGAN TO WEEP AND TO BEWAIL HER MISFORTUNE BUT AMIDST HER TEARS SHE BETHOUGHT HERSELF OF HER NEEDLE AND THREAD",
+    "whisper-small verbatim: no correction": "And after pondering the matter for a time, she became a- time, she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears, she bethought herself of her needle and thread.",
+    "whisper-small verbatim: rules": "And after pondering the matter for a time, she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears, she bethought herself of her needle and thread.",
+    "whisper-small verbatim: rules + detector": "And after pondering the matter for a time, she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears, she bethought herself of her needle and thread.",
+    "whisper-small verbatim+guard: no correction": "And after pondering the matter for a time, she became a- time, she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears, she bethought herself of her needle and thread.",
+    "whisper-small verbatim+guard: rules": "And after pondering the matter for a time, she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears, she bethought herself of her needle and thread.",
+    "whisper-small verbatim+guard: rules + detector": "And after pondering the matter for a time, she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears, she bethought herself of her needle and thread.",
+    "whisper-small plain: no correction": "And after pondering the matter for a time, she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears, she bethought herself of her needle and thread.",
+    "whisper-small plain: rules": "And after pondering the matter for a time, she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears, she bethought herself of her needle and thread.",
+    "whisper-large-v3-turbo verbatim: no correction": "And after pondering the matter for a time she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears she bethought herself of her needle and thread.",
+    "whisper-large-v3-turbo verbatim: rules": "And after pondering the matter for a time she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears she bethought herself of her needle and thread.",
+    "whisper-large-v3-turbo verbatim: rules + detector": "And after pondering the matter for a time she became discouraged, and, thinking she was no better off than before the tales were found, she began to weep and to bewail her misfortune. But amidst her tears she bethought herself of her needle and thread."
+   },
+   {
+    "uid": "311-124404-0055",
+    "reference": "AND FINALLY THAT THIS HEAT IS CAPABLE OF CAUSING ANY DROP OF BLOOD THAT PASSES INTO THE CAVITIES RAPIDLY TO EXPAND AND DILATE JUST AS ALL LIQUORS DO WHEN ALLOWED TO FALL DROP BY DROP INTO A HIGHLY HEATED VESSEL",
+    "whisper-small verbatim: no correction": "And finally, that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate. Just as all liquors do when allowed to fall drop by drop into a highly heated vessel.",
+    "whisper-small verbatim: rules": "And finally, that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate. Just as all liquors do when allowed to fall drop by drop into a highly heated vessel.",
+    "whisper-small verbatim: rules + detector": "And finally, that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate. Just as all liquors do when allowed to fall drop by drop into a highly heated vessel.",
+    "whisper-small verbatim+guard: no correction": "And finally, that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate. Just as all liquors do when allowed to fall drop by drop into a highly heated",
+    "whisper-small verbatim+guard: rules": "And finally, that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate. Just as all liquors do when allowed to fall drop by drop into a highly heated",
+    "whisper-small verbatim+guard: rules + detector": "And finally, that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate. Just as all liquors do when allowed to fall drop by drop into a highly heated",
+    "whisper-small plain: no correction": "and finally that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate. Just as all liquors do when allowed to fall drop by drop into a highly heated vessel.",
+    "whisper-small plain: rules": "And finally that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate. Just as all liquors do when allowed to fall drop by drop into a highly heated vessel.",
+    "whisper-large-v3-turbo verbatim: no correction": "And finally, that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate, just as all liquors do when allowed to fall, drop by drop, into a highly heated vessel.",
+    "whisper-large-v3-turbo verbatim: rules": "And finally, that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate, just as all liquors do when allowed to fall, drop by drop, into a highly heated vessel.",
+    "whisper-large-v3-turbo verbatim: rules + detector": "And finally, that this heat is capable of causing any drop of blood that passes into the cavities rapidly to expand and dilate, just as all liquors do when allowed to fall, drop by drop, into a highly heated vessel."
+   },
+   {
+    "uid": "445-123857-0022",
+    "reference": "YET NOR THE LAYS OF BIRDS NOR THE SWEET SMELL OF DIFFERENT FLOWERS IN ODOUR AND IN HUE COULD MAKE ME ANY SUMMER'S STORY TELL OR FROM THEIR PROUD LAP PLUCK THEM WHERE THEY GREW",
+    "whisper-small verbatim: no correction": "Yet, nor the lays of birds, nor the sweet smell of different flowers in odor, odor, and in hue, could make me any summer's storytell, or from their proud lap pluck them where they grew.",
+    "whisper-small verbatim: rules": "Yet, nor the lays of birds, nor the sweet smell of different flowers in odor, and in hue, could make me any summer's storytell, or from their proud lap pluck them where they grew.",
+    "whisper-small verbatim: rules + detector": "Yet, nor the lays of birds, nor the sweet smell of different flowers in odor, and in hue, could make me any summer's storytell, or from their proud lap pluck them where they grew.",
+    "whisper-small verbatim+guard: no correction": "Yet, nor the lays of birds, nor the sweet smell of different flowers in odor, odor, and in hue, could make me any summer's storytell, or from their proud lap pluck them where they grew.",
+    "whisper-small verbatim+guard: rules": "Yet, nor the lays of birds, nor the sweet smell of different flowers in odor, and in hue, could make me any summer's storytell, or from their proud lap pluck them where they grew.",
+    "whisper-small verbatim+guard: rules + detector": "Yet, nor the lays of birds, nor the sweet smell of different flowers in odor, and in hue, could make me any summer's storytell, or from their proud lap pluck them where they grew.",
+    "whisper-small plain: no correction": "Yet, nor the lays of birds, Nor the sweet smell of different flowers in odor, And in hue, could make me any summer's storytell, Or from their proud lap pluck them where they grew.",
+    "whisper-small plain: rules": "Yet, nor the lays of birds, Nor the sweet smell of different flowers in odor, And in hue, could make me any summer's storytell, Or from their proud lap pluck them where they grew.",
+    "whisper-large-v3-turbo verbatim: no correction": "Yet nor the lays of birds, nor the sweet smell of different flowers in odor and in hue, could make me any summer's story tell, or from their proud lap pluck them where they grew.",
+    "whisper-large-v3-turbo verbatim: rules": "Yet nor the lays of birds, nor the sweet smell of different flowers in odor and in hue, could make me any summer's story tell, or from their proud lap pluck them where they grew.",
+    "whisper-large-v3-turbo verbatim: rules + detector": "Yet nor the lays of birds, nor the sweet smell of different flowers in odor and in hue, could make me any summer's story tell, or from their proud lap pluck them where they grew."
+   }
+  ]
+ },
+ "sep_visible_disfluency": {
+  "plain": {
+   "Block": [
+    0.03900709219858156,
+    0.016665282392026578,
+    0.06711988091780421
+   ],
+   "Interjection": [
+    0.11598746081504702,
+    0.050658389261744964,
+    0.19178954211060373
+   ],
+   "NoStutteredWords": [
+    0.017996870109546165,
+    0.01145948260918333,
+    0.02609068573684903
+   ],
+   "Prolongation": [
+    0.06806282722513089,
+    0.028147848841683986,
+    0.12051556479726007
+   ],
+   "SoundRep": [
+    0.09042553191489362,
+    0.03882561613144137,
+    0.14287545787545786
+   ],
+   "WordRep": [
+    0.24043715846994534,
+    0.18943381180223287,
+    0.3007021433850702
+   ],
+   "n": {
+    "Block": 282,
+    "Interjection": 319,
+    "NoStutteredWords": 1278,
+    "Prolongation": 191,
+    "SoundRep": 188,
+    "WordRep": 183
+   }
+  },
+  "verbatim": {
+   "Block": [
+    0.32978723404255317,
+    0.23903683020726085,
+    0.42941365007541477
+   ],
+   "Interjection": [
+    0.7617554858934169,
+    0.6767061483363679,
+    0.8374791376494884
+   ],
+   "NoStutteredWords": [
+    0.1298904538341158,
+    0.10765010779899006,
+    0.15589557707683158
+   ],
+   "Prolongation": [
+    0.2670157068062827,
+    0.2016098940779971,
+    0.33198478561549094
+   ],
+   "SoundRep": [
+    0.5957446808510638,
+    0.5,
+    0.6759128265689771
+   ],
+   "WordRep": [
+    0.7704918032786885,
+    0.6904556650246305,
+    0.8323495789353351
+   ],
+   "n": {
+    "Block": 282,
+    "Interjection": 319,
+    "NoStutteredWords": 1278,
+    "Prolongation": 191,
+    "SoundRep": 188,
+    "WordRep": 183
+   }
+  }
+ },
+ "timing_kaggle": {
+  "whisper-small|verbatim": 0.1862992985407819,
+  "whisper-small|plain": 0.17438258342269589,
+  "whisper-large-v3-turbo|verbatim": 0.48882996130177647,
+  "detector_int8_cpu": 0.6477639951445953
+ }
+}
