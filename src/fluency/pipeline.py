@@ -1,0 +1,84 @@
+"""End-to-end analysis: audio -> VAD -> verbatim Whisper -> detector -> corrected text.
+
+    python -m fluency.pipeline path/to/audio.wav [--llm] [--out result.json]
+
+Every stage is timed separately so latency can be reported per stage and as a
+real-time factor (processing time / audio duration).
+"""
+
+import argparse
+import json
+import time
+from pathlib import Path
+
+from fluency.audio import SR, load_audio, vad_segments
+from fluency.correct import correct
+from fluency.detect import Detector, annotate_words, events, frame_probs
+
+
+class Pipeline:
+    def __init__(self, asr_model="openai/whisper-small", onnx_path=None, run_dir=None,
+                 threshold=0.5, hop_s=0.5, verbatim=True, device=None):
+        from fluency.asr import Transcriber
+
+        self.asr = Transcriber(asr_model, device=device, verbatim=verbatim)
+        self.det = Detector(onnx_path=onnx_path, run_dir=run_dir)
+        self.threshold, self.hop_s = threshold, hop_s
+
+    def analyse(self, wav, llm=False, llm_hints=True):
+        from fluency.asr import transcribe_segments
+
+        t, timing = time.perf_counter(), {}
+
+        def lap(name):
+            nonlocal t
+            now = time.perf_counter()
+            timing[name] = round(now - t, 3)
+            t = now
+
+        dur = len(wav) / SR
+        segments = vad_segments(wav)
+        lap("vad")
+        words = transcribe_segments(self.asr, wav, segments)
+        lap("asr")
+        starts, probs = self.det.windows(wav, hop_s=self.hop_s)
+        fp = frame_probs(starts, probs, dur)
+        annotate_words(words, fp)
+        evs = events(fp, self.threshold)
+        lap("detect")
+        rule = correct(words, threshold=self.threshold)
+        lap("correct_rule")
+        out = {"duration_s": round(dur, 3), "segments": segments, "words": words, "events": evs,
+               "window_starts": [round(float(s), 2) for s in starts], "window_probs": probs.round(4).tolist(),
+               "verbatim_text": " ".join(w["text"] for w in words), "rule": rule}
+        if llm:
+            from fluency.llm_correct import llm_correct
+
+            out["llm"] = llm_correct(words, hints=llm_hints, threshold=self.threshold)
+            lap("correct_llm")
+        timing["total"] = round(sum(timing.values()), 3)
+        out["timing_s"] = timing
+        out["rtf"] = round(timing["total"] / max(dur, 1e-6), 3)
+        return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("audio")
+    ap.add_argument("--asr-model", default="openai/whisper-small")
+    ap.add_argument("--llm", action="store_true")
+    ap.add_argument("--out")
+    a = ap.parse_args()
+    res = Pipeline(a.asr_model).analyse(load_audio(a.audio), llm=a.llm)
+    print("verbatim :", res["verbatim_text"])
+    print("rule     :", res["rule"]["text"])
+    if "llm" in res:
+        print("llm      :", res["llm"]["text_projected"])
+    print("events   :", res["events"])
+    print("timing   :", res["timing_s"], "RTF", res["rtf"])
+    if a.out:
+        Path(a.out).write_text(json.dumps(res, indent=1))
+
+
+if __name__ == "__main__":
+    main()

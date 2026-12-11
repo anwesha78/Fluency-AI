@@ -1,0 +1,6 @@
+[
+ {"name": "ls_asr", "cmd": ["-m", "fluency.stage1_build", "asr", "--out-dir", "{WORK}/outputs/stage1"]},
+ {"name": "ls_detect", "cmd": ["-m", "fluency.stage1_build", "detect", "--out-dir", "{WORK}/outputs/stage1",
+                               "--run-dir", "{INPUT}/**/outputs/r3_wavlm_s42"]},
+ {"name": "sep_asr", "cmd": ["-m", "fluency.stage1_build", "sep", "--out-dir", "{WORK}/outputs/stage1"]}
+]

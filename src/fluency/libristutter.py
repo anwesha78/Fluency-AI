@@ -10,12 +10,13 @@ as extra rows. The intended fluent text is the original LibriSpeech transcript.
 
 import argparse
 import json
+import os
 from collections import Counter, defaultdict
 from pathlib import Path
 
 import pandas as pd
 
-INPUT = Path("/kaggle/input")
+INPUT = Path(os.environ.get("KAGGLE_INPUT", "/kaggle/input"))  # override for local dry runs
 
 
 def find_dirs(root=INPUT):
