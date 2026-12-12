@@ -39,6 +39,7 @@ def run(synth_fn, load_fn):
     t0 = time.time()
     model = load_fn(dev)
     load_s = time.time() - t0
+    dev = getattr(model, "fluency_device", dev)  # a runner may fall back (e.g. MPS -> CPU)
     with open(a.results, "w") as out:
         for job in jobs:
             rec = {"id": job["id"], "out": job["out"], "device": dev, "load_s": round(load_s, 2)}

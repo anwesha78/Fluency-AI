@@ -23,9 +23,19 @@ def load(dev):
 
     sys.path.insert(0, str(SEEDVC))
     os.chdir(SEEDVC)  # the wrapper resolves its configs relative to the repo
+    if dev == "cpu":
+        # The wrapper runs Whisper in fp16 and wraps inference in fp16 autocast;
+        # both are very slow on CPU (667 s for 5.7 s of audio in the Mac smoke test).
+        import contextlib
+
+        torch.autocast = lambda *a, **k: contextlib.nullcontext()
     from seed_vc_wrapper import SeedVCWrapper
 
-    return SeedVCWrapper(device=torch.device(dev))
+    w = SeedVCWrapper(device=torch.device(dev))
+    if dev == "cpu":
+        w.whisper_model = w.whisper_model.float()
+    w.fluency_device = dev
+    return w
 
 
 def synth(w, job):

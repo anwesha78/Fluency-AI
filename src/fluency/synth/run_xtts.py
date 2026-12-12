@@ -21,7 +21,9 @@ def load(dev):
     m = Xtts.init_from_config(cfg)
     m.load_checkpoint(cfg, checkpoint_dir=d, eval=True)
     # MPS lacks some ops XTTS uses; CPU is the reliable Mac fallback.
-    return m.to("cpu" if dev == "mps" else dev)
+    m = m.to("cpu" if dev == "mps" else dev)
+    m.fluency_device = "cpu" if dev == "mps" else dev
+    return m
 
 
 def synth(m, job):
