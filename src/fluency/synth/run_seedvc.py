@@ -18,6 +18,9 @@ STEPS = int(os.environ.get("SEEDVC_STEPS", "30"))
 def load(dev):
     import torch
 
+    if dev == "mps":  # torch 2.4 (pinned by Seed-VC) has no autocast on MPS
+        dev = "cpu"
+
     sys.path.insert(0, str(SEEDVC))
     os.chdir(SEEDVC)  # the wrapper resolves its configs relative to the repo
     from seed_vc_wrapper import SeedVCWrapper
