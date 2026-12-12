@@ -13,11 +13,17 @@ SEEDVC_COMMIT=51383efd921027683c89e5348211d93ff12ac2a8
 command -v uv >/dev/null || python3 -m pip install -q uv
 mkdir -p "$ENVS" "$TP"
 
+# Kaggle sets uv to system-Python mode, under which `uv pip install` ignores
+# VIRTUAL_ENV and installs into the system Python 3.13. Target each venv's
+# interpreter explicitly and check its version.
+unset UV_SYSTEM_PYTHON UV_PYTHON VIRTUAL_ENV
 mk() {  # mk NAME PACKAGES...
   local name=$1; shift
-  [ -x "$ENVS/$name/bin/python" ] || uv venv -q --python 3.11 "$ENVS/$name"
-  VIRTUAL_ENV="$ENVS/$name" uv pip install -q "$@"
-  echo "env $name ready"
+  [ -x "$ENVS/$name/bin/python" ] || uv venv -q --python 3.11 --python-preference managed "$ENVS/$name"
+  uv pip install -q --python "$ENVS/$name/bin/python" "$@"
+  local v; v=$("$ENVS/$name/bin/python" -c 'import sys; print("%d.%d" % sys.version_info[:2])')
+  [ "$v" = "3.11" ] || { echo "env $name has Python $v, expected 3.11"; exit 1; }
+  echo "env $name ready (Python $v)"
 }
 
 mk f5 "f5-tts==1.2.0" soundfile
