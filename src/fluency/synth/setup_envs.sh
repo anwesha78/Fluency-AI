@@ -27,7 +27,7 @@ mk() {  # mk NAME PACKAGES...
 }
 
 mk f5 "f5-tts==1.2.0" soundfile
-mk xtts "coqui-tts[codec]==0.28.0" torch torchaudio six soundfile spacy  # spacy: XTTS sentence splitting
+mk xtts "coqui-tts[codec]==0.28.0" "transformers>=4.57,<4.58" torch torchaudio six soundfile spacy  # spacy: XTTS sentence splitting; transformers 5.x breaks XTTS generate
 mk kokoro "kokoro==0.9.4" "misaki==0.9.4" soundfile pip \
   "en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
 
