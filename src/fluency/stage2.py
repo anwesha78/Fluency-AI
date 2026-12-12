@@ -39,11 +39,12 @@ REF_SR = 24000
 SYSTEMS = {"A_kokoro": "kokoro", "A_seedvc": "seedvc", "B1_f5": "f5", "B2_xtts": "xtts"}
 LABEL = {"A_seedvc": "A: Kokoro + Seed-VC", "B1_f5": "B1: F5-TTS", "B2_xtts": "B2: XTTS-v2",
          "A_kokoro": "Kokoro only (before VC)", "input": "Original (stuttered input)",
-         "clean": "Real fluent speech (same speaker)"}
+         "clean": "Real fluent speech (same speaker)",
+         "ceiling": "Same-speaker ceiling (reference vs real fluent)"}
 
 
 # ---------------------------------------------------------------- item sets
-def libristutter_items(per_speaker=1, min_s=6.0, max_s=25.0):
+def libristutter_items(per_speaker=2, min_s=6.0, max_s=25.0):
     """Test speakers only. Target = first test utterance (by id) of usable length;
     reference pool = the speaker's other subset utterances (also stuttered)."""
     from fluency.libristutter import INPUT
@@ -198,19 +199,26 @@ def score(out_dir, device=None):
                     rec["synth_s"] += timing["A_kokoro"].get(m["id"], {}).get("seconds", 0)
                 rec["rtf"] = rec["synth_s"] / max(rec["dur_s"], 1e-6)
             rows.append(rec)
+        if clean is not None:  # two different genuine recordings of the speaker: the realistic ceiling
+            rows.append({"id": m["id"], "speaker": m["speaker"], "system": "ceiling",
+                         "secs_clean": sc.secs(ref, clean)})
         print(m["id"], {r["system"]: round(r.get("secs_clean") or 0, 3) for r in rows if r["id"] == m["id"]},
               flush=True)
     (out_dir / "scores.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     summary = {"n_items": len(meta), "n_speakers": len({m["speaker"] for m in meta}), "systems": {}}
     metrics = ["secs_clean", "utmos", "wer", "cer", "wer_vs_intended", "disfluent_share", "rtf", "dur_s"]
-    by = {s: {r["id"]: r for r in rows if r["system"] == s and not r.get("missing")} for s in ["input", "clean", *SYSTEMS]}
+    names = ["input", "clean", "ceiling", *SYSTEMS]
+    by = {s: {r["id"]: r for r in rows if r["system"] == s and not r.get("missing")} for s in names}
     ids = [m["id"] for m in meta]
+    spk = {m["id"]: m["speaker"] for m in meta}
     for s, recs in by.items():
-        summary["systems"][s] = {"label": LABEL[s], "n": len(recs),
-                                 **{k: bootstrap([recs[i].get(k) for i in ids if i in recs]) for k in metrics}}
+        have = [i for i in ids if i in recs]
+        summary["systems"][s] = {"label": LABEL[s], "n": len(recs), **{
+            k: bootstrap([recs[i].get(k) for i in have], [spk[i] for i in have]) for k in metrics}}
     summary["delta_vs_A"] = {
-        s: {k: paired_bootstrap([by["A_seedvc"].get(i, {}).get(k) for i in ids], [by[s].get(i, {}).get(k) for i in ids])
-            for k in ["secs_clean", "utmos", "wer", "cer", "disfluent_share"]} for s in ("B1_f5", "B2_xtts")}
+        s: {k: paired_bootstrap([by["A_seedvc"].get(i, {}).get(k) for i in ids], [by[s].get(i, {}).get(k) for i in ids],
+                                [spk[i] for i in ids])
+            for k in ["secs_clean", "utmos", "wer", "cer", "disfluent_share", "rtf"]} for s in ("B1_f5", "B2_xtts")}
     summary["failures"] = {s: [r["id"] for r in rows if r["system"] == s and r.get("missing")] for s in SYSTEMS}
     summary["reference"] = {"dur_s": bootstrap([m["ref"]["dur"] for m in meta]),
                             "snr_db": bootstrap([m["ref"]["snr_db"] for m in meta])}

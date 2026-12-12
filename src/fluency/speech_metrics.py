@@ -60,7 +60,7 @@ class Scorer:
         segs = vad_segments(wav) or [(0.0, len(wav) / SR)]
         return " ".join(w["text"] for w in transcribe_segments(self.judge, wav, segs, verbatim=False))
 
-    def disfluent_share(self, wav, threshold=0.5):
+    def disfluent_share(self, wav, threshold=0.3):  # 0.3: event threshold chosen on dev (Stage 1)
         _, probs = self.detector.windows(wav, hop_s=0.5)
         return float(((1 - probs[:, FLUENT]) > threshold).mean())
 
@@ -81,21 +81,32 @@ def f0_contour(wav, sr=SR):
     return np.where(voiced, f0, np.nan)
 
 
-def bootstrap(values, n_boot=1000, seed=0):
-    v = np.asarray([x for x in values if x is not None and not np.isnan(x)], float)
-    if v.size == 0:
-        return [float("nan")] * 3
-    rng = np.random.default_rng(seed)
-    reps = [v[rng.integers(0, len(v), len(v))].mean() for _ in range(n_boot)]
-    return [float(v.mean()), *map(float, np.percentile(reps, [2.5, 97.5]))]
+def _ok(x):
+    return x is not None and not np.isnan(x)
 
 
-def paired_bootstrap(a, b, n_boot=1000, seed=0):
-    """mean(b - a) with a 95% CI; pairs where either side is missing are dropped."""
-    pairs = [(x, y) for x, y in zip(a, b) if x is not None and y is not None and not (np.isnan(x) or np.isnan(y))]
-    if not pairs:
-        return [float("nan")] * 3
-    d = np.array([y - x for x, y in pairs])
+def _cluster_ci(vals, groups, n_boot, seed):
+    """Mean with a 95% CI from resampling whole groups (speakers)."""
+    vals, groups = np.asarray(vals, float), np.asarray(groups)
+    uniq = np.unique(groups)
+    idx = {g: np.flatnonzero(groups == g) for g in uniq}
     rng = np.random.default_rng(seed)
-    reps = [d[rng.integers(0, len(d), len(d))].mean() for _ in range(n_boot)]
-    return [float(d.mean()), *map(float, np.percentile(reps, [2.5, 97.5]))]
+    reps = [vals[np.concatenate([idx[g] for g in rng.choice(uniq, len(uniq))])].mean() for _ in range(n_boot)]
+    return [float(vals.mean()), *map(float, np.percentile(reps, [2.5, 97.5]))]
+
+
+def bootstrap(values, groups=None, n_boot=1000, seed=0):
+    groups = list(range(len(values))) if groups is None else groups
+    keep = [(v, g) for v, g in zip(values, groups) if _ok(v)]
+    if not keep:
+        return [float("nan")] * 3
+    return _cluster_ci(*zip(*keep), n_boot, seed)
+
+
+def paired_bootstrap(a, b, groups=None, n_boot=1000, seed=0):
+    """mean(b - a) with a 95% CI over speakers; pairs with a missing side are dropped."""
+    groups = list(range(len(a))) if groups is None else groups
+    keep = [(y - x, g) for x, y, g in zip(a, b, groups) if _ok(x) and _ok(y)]
+    if not keep:
+        return [float("nan")] * 3
+    return _cluster_ci(*zip(*keep), n_boot, seed)
