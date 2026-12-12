@@ -34,7 +34,10 @@ class Pipeline:
         self.det = Detector(onnx_path=onnx_path, run_dir=run_dir)
         self.threshold, self.event_threshold, self.hop_s = threshold, event_threshold, hop_s
 
-    def analyse(self, wav, llm=False, llm_hints=True):
+    def analyse(self, wav, llm=False, llm_hints=False):
+        """llm=True: correct the text with the Groq LLM (chosen on dev, deletion-only
+        projection) instead of the rules. It sends the *transcript* (not audio) to Groq,
+        so it is off by default and must be enabled explicitly."""
         from fluency.asr import transcribe_segments
 
         t, timing = time.perf_counter(), {}
@@ -71,8 +74,10 @@ class Pipeline:
         if llm:
             from fluency.llm_correct import llm_correct
 
-            out["llm"] = llm_correct(words, hints=llm_hints, threshold=self.threshold)
+            out["llm"] = llm_correct(text_words, hints=llm_hints, threshold=self.threshold)
             lap("correct_llm")
+        out["corrected_text"] = out["llm"]["text_projected"] if llm else rule["text"]
+        out["corrector"] = "llm (deletion-only)" if llm else "rules"
         timing["total"] = round(sum(timing.values()), 3)
         out["timing_s"] = timing
         out["rtf"] = round(timing["total"] / max(dur, 1e-6), 3)
@@ -89,9 +94,10 @@ def main():
     a = ap.parse_args()
     res = Pipeline(a.asr_model, mode=a.mode).analyse(load_audio(a.audio), llm=a.llm)
     print("verbatim :", res["verbatim_text"])
-    print("rule     :", res["rule"]["text"])
+    print("rules    :", res["rule"]["text"])
     if "llm" in res:
         print("llm      :", res["llm"]["text_projected"])
+    print("corrected:", res["corrected_text"], f"({res['corrector']})")
     print("events   :", res["events"])
     print("timing   :", res["timing_s"], "RTF", res["rtf"])
     if a.out:

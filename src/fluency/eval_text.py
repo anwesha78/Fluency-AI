@@ -102,7 +102,10 @@ def guarded_words(rec, model):
     return [dict(w) for w in out], n_fail
 
 
-def systems_for(rec, det, threshold, llm):
+LLM_BASES = ("verbatim+guard", "plain")
+
+
+def systems_for(rec, det, threshold, llm, llm_bases=LLM_BASES):
     """All candidate outputs for one utterance -> {name: text}."""
     out = {}
     fp = frame_probs(np.array(det["starts"]), np.array(det["probs"]), rec["duration_s"])
@@ -119,11 +122,16 @@ def systems_for(rec, det, threshold, llm):
         out[f"{name}: rules"] = correct(words, use_detector=False)["text"]
         if "verbatim" in name:
             out[f"{name}: rules + detector"] = correct(words, threshold=threshold)["text"]
-        if llm and name in (f"{MAIN} verbatim+guard", f"{MAIN} plain"):
-            from fluency.llm_correct import llm_correct
+        if llm and name in [f"{MAIN} {b}" for b in llm_bases]:
+            from fluency.llm_correct import QuotaExhausted, llm_correct
 
             for hints in ((False, True) if "verbatim" in name else (False,)):
-                r = llm_correct(words, hints=hints, threshold=threshold)
+                try:
+                    r = llm_correct(words, hints=hints, threshold=threshold)
+                except QuotaExhausted:
+                    out.setdefault("_pending", 0)
+                    out["_pending"] += 1
+                    continue
                 tag = "LLM + detector hints" if hints else "LLM"
                 out[f"{name}: {tag}"] = r["corrected"]
                 out[f"{name}: {tag} (deletion-only)"] = r["text_projected"]
@@ -132,11 +140,14 @@ def systems_for(rec, det, threshold, llm):
     return out
 
 
-def score_text(subset, asr, det, split, threshold, llm, embed=True):
+def score_text(subset, asr, det, split, threshold, llm, embed=True, llm_bases=LLM_BASES):
     rows = [r for r in subset if r["split"] == split]
     a, d = {r["uid"]: r for r in asr}, {r["uid"]: r for r in det}
-    outs = {r["uid"]: systems_for(a[r["uid"]], d[r["uid"]], threshold, llm) for r in rows}
-    names = [k for k in outs[rows[0]["uid"]] if not k.startswith("_")]
+    outs = {r["uid"]: systems_for(a[r["uid"]], d[r["uid"]], threshold, llm, llm_bases) for r in rows}
+    pending = sum(o.get("_pending", 0) for o in outs.values())
+    # A system is scored only if every utterance has an output (LLM rows wait for quota).
+    names = [k for k in outs[rows[0]["uid"]] if not k.startswith("_")
+             and all(k in o for o in outs.values())]
     refs = [norm(r["reference"]) for r in rows]
     spk = [r["speaker"] for r in rows]
     parts = {n: np.stack([wer_parts(ref, norm(outs[r["uid"]][n]) or "<empty>") for ref, r in zip(refs, rows)])
@@ -156,6 +167,7 @@ def score_text(subset, asr, det, split, threshold, llm, embed=True):
             e = st.encode([outs[r["uid"]][n] for r in rows], normalize_embeddings=True)
             cos = (e * e_ref).sum(1)
             res[n]["embed_cos"] = cluster_boot(spk, lambda i, c=cos: c[i].mean())
+    res["_llm_pending_calls"] = pending
     res["_fallback_chunks"] = int(sum(outs[r["uid"]].get("_fallbacks", {}).get(MAIN, 0) for r in rows))
     res["_chunks"] = int(sum(len(a[r["uid"]]["segments"]) for r in rows))
     if llm:
@@ -235,6 +247,9 @@ def main():
     ap.add_argument("--data", default="outputs/kaggle/fluency-p3-stage1")
     ap.add_argument("--gold", default="outputs/kaggle/fluency-p3-gold/outputs/libristutter_gold.csv")
     ap.add_argument("--llm", action="store_true")
+    ap.add_argument("--llm-splits", nargs="+", default=["dev", "test"])
+    ap.add_argument("--llm-test-bases", nargs="+", default=list(LLM_BASES),
+                    help="LLM inputs to score on test (each costs one Groq call per utterance)")
     ap.add_argument("--out", default="results/phase3_stage1.json")
     a = ap.parse_args()
     subset = read_jsonl(find(a.data, "ls_subset.jsonl"))
@@ -268,15 +283,18 @@ def main():
     report["dev"] = {"localisation_f1_by_threshold": {t: loc_dev[t]["event_f1"] for t in grid},
                      "chosen_event_threshold": t_loc, "gating_wer_by_threshold": gate_dev,
                      "chosen_gating_threshold": t_gate}
-    dev_res, *_ = score_text(subset, asr, det, "dev", t_gate, llm=a.llm, embed=False)
+    dev_res, *_ = score_text(subset, asr, det, "dev", t_gate, llm=a.llm and "dev" in a.llm_splits, embed=False)
     report["dev"]["text"] = dev_res
     # The shipped corrector must output corrected text for any input, so the choice
     # is among systems that apply a correction step to the main (CPU) ASR model.
     cands = [n for n in dev_res if not n.startswith("_") and n.startswith(MAIN) and "no correction" not in n]
-    report["dev"]["chosen_text_system"] = min(cands, key=lambda n: dev_res[n]["wer"][0])
+    # Ties (to 0.1 WER point) go to the deletion-only variant: it cannot invent words.
+    report["dev"]["chosen_text_system"] = min(
+        cands, key=lambda n: (round(dev_res[n]["wer"][0], 3), "deletion-only" not in n))
 
     # 2. test, once, with the dev choices.
-    res, parts, spk, outs, rows = score_text(subset, asr, det, "test", t_gate, llm=a.llm)
+    res, parts, spk, outs, rows = score_text(subset, asr, det, "test", t_gate, llm=a.llm and "test" in a.llm_splits,
+                                             llm_bases=tuple(a.llm_test_bases))
     report["test"] = {"text": res, "localisation": localisation(subset, det, "test", t_loc)}
     base = f"{MAIN} verbatim: no correction"
     report["test"]["delta_wer_vs_verbatim"] = {n: paired_delta(parts[base], parts[n], spk)

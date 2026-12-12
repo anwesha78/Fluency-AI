@@ -33,6 +33,10 @@ summarise. Keep every word that carries meaning. If unsure, keep the word.
 Reply with JSON only: {"corrected": "<text>"}"""
 
 
+class QuotaExhausted(RuntimeError):
+    """Groq's daily token budget is used up; retrying for an hour would only stall."""
+
+
 def api_key():
     if os.environ.get("GROQ_API_KEY"):
         return os.environ["GROQ_API_KEY"]
@@ -105,7 +109,10 @@ def _call(key, model, user, retries=6):
                 r = None
                 continue
             if r.status_code == 429 or r.status_code >= 500:
-                time.sleep(float(r.headers.get("retry-after", 2 ** attempt * 5)))
+                wait = float(r.headers.get("retry-after", 2 ** attempt * 5))
+                if r.status_code == 429 and wait > 120:
+                    raise QuotaExhausted(f"Groq quota exhausted; retry in {wait / 60:.0f} min")
+                time.sleep(wait)
                 continue
             break
         if r is None:
