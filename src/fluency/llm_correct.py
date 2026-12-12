@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 CACHE = ROOT / "outputs" / "llm_cache"
 API = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_MODEL = os.environ.get("FLUENCY_LLM_MODEL", "llama-3.3-70b-versatile")
+DEFAULT_MODEL = os.environ.get("FLUENCY_LLM_MODEL", "openai/gpt-oss-120b")
 
 SYSTEM = """You clean verbatim transcripts of people who stutter.
 Remove ONLY disfluencies: filler sounds (um, uh, er, ah), repeated sounds or part-words
@@ -36,11 +36,11 @@ Reply with JSON only: {"corrected": "<text>"}"""
 def api_key():
     if os.environ.get("GROQ_API_KEY"):
         return os.environ["GROQ_API_KEY"]
-    env = ROOT / ".env"
-    if env.exists():
-        for line in env.read_text().splitlines():
-            if line.startswith("GROQ_API_KEY="):
-                return line.split("=", 1)[1].strip().strip("\"'")
+    for env in (ROOT / ".env", ROOT / "src" / ".env"):  # both git-ignored
+        if env.exists():
+            for line in env.read_text().splitlines():
+                if line.startswith("GROQ_API_KEY="):
+                    return line.split("=", 1)[1].strip().strip("\"'")
     return None
 
 
@@ -53,7 +53,7 @@ def _hint_text(words, threshold):
             "(coarse, about 1 s resolution; use as a hint only): " + ", ".join(flagged[:40]))
 
 
-def llm_correct(words, model=DEFAULT_MODEL, hints=False, threshold=0.5, retries=4):
+def llm_correct(words, model=DEFAULT_MODEL, hints=False, threshold=0.5, retries=6):
     text = " ".join(w["text"] for w in words)
     user = f"Transcript:\n{text}" + (_hint_text(words, threshold) if hints else "")
     key_hash = hashlib.sha256(json.dumps([model, SYSTEM, user]).encode()).hexdigest()[:24]
@@ -66,28 +66,63 @@ def llm_correct(words, model=DEFAULT_MODEL, hints=False, threshold=0.5, retries=
         key = api_key()
         if not key:
             raise RuntimeError("GROQ_API_KEY not set (environment or .env)")
-        body = {"model": model, "temperature": 0, "response_format": {"type": "json_object"},
+        out = _call(key, model, user, retries)
+        if out["corrected"] is not None:  # never cache a failure
+            CACHE.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps(out))
+    if out["corrected"] is None:  # failed request: fall back to the input unchanged
+        return {**out, "corrected": text, "failed": True, **project_to_source(words, text)}
+    proj = project_to_source(words, out["corrected"])
+    return {**out, **proj}
+
+
+def _parse(content):
+    try:
+        return json.loads(content)["corrected"]
+    except (json.JSONDecodeError, KeyError, TypeError):
+        m = re.search(r'"corrected"\s*:\s*"((?:[^"\\]|\\.)*)"', content or "")
+        return json.loads(f'"{m.group(1)}"') if m else None
+
+
+def _call(key, model, user, retries=6):
+    """JSON mode first; Groq answers 400 (json_validate_failed) when the model's
+    output is not valid JSON, so retry once in plain mode and parse leniently.
+    A request that still fails is recorded (corrected=None), never raised."""
+    import requests
+
+    errors = []
+    for json_mode in (True, False):
+        body = {"model": model, "temperature": 0,
                 "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]}
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
         for attempt in range(retries):
             t0 = time.time()
-            r = requests.post(API, json=body, headers={"Authorization": f"Bearer {key}"}, timeout=60)
+            try:
+                r = requests.post(API, json=body, headers={"Authorization": f"Bearer {key}"}, timeout=90)
+            except (requests.ConnectionError, requests.Timeout):
+                time.sleep(2 ** attempt * 5)  # flaky home network: retry like a 429
+                r = None
+                continue
             if r.status_code == 429 or r.status_code >= 500:
                 time.sleep(float(r.headers.get("retry-after", 2 ** attempt * 5)))
                 continue
-            r.raise_for_status()
-            content = r.json()["choices"][0]["message"]["content"]
-            try:
-                corrected = json.loads(content)["corrected"]
-            except (json.JSONDecodeError, KeyError):
-                corrected = content.strip()
-            out = {"corrected": corrected, "latency_s": round(time.time() - t0, 3), "model": model}
             break
+        if r is None:
+            errors.append("connection")
+            continue
+        if r.status_code == 200:
+            corrected = _parse(r.json()["choices"][0]["message"]["content"])
+            if corrected is not None:
+                return {"corrected": corrected, "latency_s": round(time.time() - t0, 3),
+                        "model": model, "json_mode": json_mode}
+            errors.append("unparseable")
         else:
-            raise RuntimeError(f"Groq failed after {retries} attempts: {r.status_code}")
-        CACHE.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(out))
-    proj = project_to_source(words, out["corrected"])
-    return {**out, **proj}
+            try:
+                errors.append(r.json().get("error", {}).get("code") or str(r.status_code))
+            except ValueError:
+                errors.append(str(r.status_code))
+    return {"corrected": None, "errors": errors, "model": model}
 
 
 def _n(t):

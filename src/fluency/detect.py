@@ -18,7 +18,8 @@ LABELS = ["Block", "Interjection", "NoStutteredWords", "Prolongation", "SoundRep
 FLUENT = LABELS.index("NoStutteredWords")
 WIN = 3 * SR
 FRAME = 0.1
-DEFAULT_ONNX = Path(__file__).resolve().parents[2] / "models" / "onnx" / "model_int8.onnx"
+DEFAULT_ONNX = Path(__import__("os").environ.get(
+    "FLUENCY_ONNX", Path(__file__).resolve().parents[2] / "models" / "onnx" / "model_int8.onnx"))
 
 
 def _softmax(x):

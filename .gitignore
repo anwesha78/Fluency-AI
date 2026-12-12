@@ -60,3 +60,7 @@ mlflow.db
 outputs/
 kaggle_runs/
 models/
+
+# Phase 3 local environments and third-party code (Stage 2)
+envs/
+third_party/

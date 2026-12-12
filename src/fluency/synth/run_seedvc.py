@@ -1,0 +1,40 @@
+"""Option A, step 2: Seed-VC zero-shot voice conversion of the generic TTS output.
+
+Uses third_party/seed-vc (cloned by setup_envs.sh), v1 speech model at 22.05 kHz
+without F0 conditioning (that model is for singing). 30 diffusion steps: the repo
+recommends 30-50 for offline quality; 10 is its real-time setting.
+"""
+
+import os
+import sys
+from pathlib import Path
+
+from common import run
+
+SEEDVC = Path(os.environ.get("SEEDVC_DIR", Path(__file__).resolve().parents[3] / "third_party" / "seed-vc"))
+STEPS = int(os.environ.get("SEEDVC_STEPS", "30"))
+
+
+def load(dev):
+    import torch
+
+    sys.path.insert(0, str(SEEDVC))
+    os.chdir(SEEDVC)  # the wrapper resolves its configs relative to the repo
+    from seed_vc_wrapper import SeedVCWrapper
+
+    return SeedVCWrapper(device=torch.device(dev))
+
+
+def synth(w, job):
+    gen = w.convert_voice(job["source"], job["ref_audio"], diffusion_steps=STEPS,
+                          length_adjust=1.0, inference_cfg_rate=0.7, f0_condition=False,
+                          auto_f0_adjust=False, pitch_shift=0, stream_output=False)
+    try:  # convert_voice contains `yield`, so it is a generator even when not streaming
+        while True:
+            next(gen)
+    except StopIteration as stop:
+        return stop.value, 22050
+
+
+if __name__ == "__main__":
+    run(synth, load)

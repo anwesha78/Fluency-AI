@@ -36,16 +36,31 @@ def sh(*cmd, **kw):
     return subprocess.run(cmd, check=True, text=True, capture_output=True, **kw).stdout
 
 
+AUDIO_EXT = {".wav", ".flac", ".mp3", ".m4a", ".ogg", ".opus", ".aac", ".webm"}
+
+
+def assert_no_private_audio(jobs, files):
+    """The user's own voice must never leave the Mac (Phase 3 rule)."""
+    if "my_voice" in json.dumps(jobs).lower():
+        raise SystemExit("refusing: a job refers to my_voice; the user's recordings run locally only")
+    bad = [f for f in files if Path(f).suffix.lower() in AUDIO_EXT or f.startswith("data/")]
+    if bad:
+        raise SystemExit(f"refusing: code tarball would include audio/private files: {bad[:5]}")
+
+
 def code_tarball(commit):
     buf = io.BytesIO()
+    files = sh("git", "ls-files", "src", "configs", cwd=ROOT).split()
+    assert_no_private_audio([], files)
     with tarfile.open(fileobj=buf, mode="w:gz") as tar:
-        for rel in sh("git", "ls-files", "src", "configs", cwd=ROOT).split():
+        for rel in files:
             tar.add(ROOT / rel, arcname=rel)
     return base64.b64encode(buf.getvalue()).decode()
 
 
 def build_script(jobs_file, commit, pip=()):
     jobs = json.loads(Path(jobs_file).read_text())
+    assert_no_private_audio(jobs, [])
     header = (f"CODE_TARBALL = {code_tarball(commit)!r}\n"
               f"GIT_COMMIT = {commit!r}\n"
               f"JOBS = {json.dumps(jobs)}\n"

@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 
 from fluency.audio import SR
-from fluency.libristutter import find_dirs, find_transcripts, read_annotation
+from fluency.libristutter import INPUT, find_dirs, find_transcripts, read_annotation
 
 CODES = {1: "interjection", 2: "sound_rep", 3: "word_rep", 4: "phrase_rep", 5: "prolongation"}
 PER_SPEAKER = 6
@@ -39,9 +39,14 @@ def load_ls(path):
 
 def select_subset():
     ann_dir, audio_dir = find_dirs()
-    tr = pd.read_csv(find_transcripts())
-    tr["uid"] = tr["filename"].map(lambda f: Path(f).stem)
-    ref = dict(zip(tr["uid"], tr["transcript"]))
+    gold = sorted(INPUT.rglob("libristutter_gold.csv"))
+    if gold:  # original LibriSpeech corpus text (fluency.libristutter gold)
+        g = pd.read_csv(gold[0])
+        ref = dict(zip(g["uid"], g["gold"]))
+    else:  # Stage 1 Kaggle run; this CSV turned out to be ASR output (see results/phase3.md)
+        tr = pd.read_csv(find_transcripts())
+        tr["uid"] = tr["filename"].map(lambda f: Path(f).stem)
+        ref = dict(zip(tr["uid"], tr["transcript"]))
     by_spk = {}
     for p in sorted(ann_dir.rglob("*.csv")):
         by_spk.setdefault(p.relative_to(ann_dir).parts[0], []).append(p)

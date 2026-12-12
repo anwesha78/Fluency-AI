@@ -119,15 +119,16 @@ def systems_for(rec, det, threshold, llm):
         out[f"{name}: rules"] = correct(words, use_detector=False)["text"]
         if "verbatim" in name:
             out[f"{name}: rules + detector"] = correct(words, threshold=threshold)["text"]
-        if llm and name == f"{MAIN} verbatim+guard":
+        if llm and name in (f"{MAIN} verbatim+guard", f"{MAIN} plain"):
             from fluency.llm_correct import llm_correct
 
-            for hints in (False, True):
+            for hints in ((False, True) if "verbatim" in name else (False,)):
                 r = llm_correct(words, hints=hints, threshold=threshold)
                 tag = "LLM + detector hints" if hints else "LLM"
                 out[f"{name}: {tag}"] = r["corrected"]
                 out[f"{name}: {tag} (deletion-only)"] = r["text_projected"]
-                out.setdefault("_inserted", {})[tag] = r["inserted_words"]
+                out.setdefault("_inserted", {})[f"{name}: {tag}"] = r["inserted_words"]
+                out.setdefault("_failed", {})[f"{name}: {tag}"] = int(bool(r.get("failed")))
     return out
 
 
@@ -159,7 +160,10 @@ def score_text(subset, asr, det, split, threshold, llm, embed=True):
     res["_chunks"] = int(sum(len(a[r["uid"]]["segments"]) for r in rows))
     if llm:
         ins = [outs[r["uid"]].get("_inserted", {}) for r in rows]
-        res["_llm_inserted_words"] = {k: int(sum(x.get(k, 0) for x in ins)) for k in ("LLM", "LLM + detector hints")}
+        keys = sorted({k for x in ins for k in x})
+        res["_llm_inserted_words"] = {k: int(sum(x.get(k, 0) for x in ins)) for k in keys}
+        fails = [outs[r["uid"]].get("_failed", {}) for r in rows]
+        res["_llm_failed_requests"] = {k: int(sum(x.get(k, 0) for x in fails)) for k in keys}
     return res, parts, spk, outs, rows
 
 
