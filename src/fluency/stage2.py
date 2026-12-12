@@ -109,7 +109,7 @@ def transcribe_ref(pipe, wav24):
 def build(items, out_dir, text_source="rules", private=False):
     from fluency.pipeline import Pipeline
 
-    out_dir = Path(out_dir)
+    out_dir = Path(out_dir).resolve()  # runners execute with cwd=synth/
     pipe = Pipeline(mode="accurate")
     meta, refs = [], {}
     for it in items:
@@ -159,6 +159,7 @@ def build(items, out_dir, text_source="rules", private=False):
 
 
 def synthesize(meta, out_dir, only=None):
+    out_dir = Path(out_dir).resolve()
     jobs = {s: [] for s in SYSTEMS}
     for m in meta:
         d, r = Path(m["dir"]), m["ref"]
