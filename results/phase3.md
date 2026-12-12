@@ -1,6 +1,6 @@
 # Phase 3: end-to-end stutter correction
 
-Status: Stage 1 (analysis pipeline and text correction) is done; the LLM comparison is pending a Groq key (see the end of Stage 1). Stages 2–4 (speech generation in the speaker's voice, full evaluation and demo) are not started.
+Status: Stage 1 (analysis pipeline and text correction, rules vs LLM) is done. Stage 2 (speech generation in the speaker's voice) is below. Stages 3–4 (full evaluation and demo) are not started.
 
 ## Stage 1: pipeline and text correction
 
@@ -52,15 +52,30 @@ Unit tests are in `tests/test_correct.py`.
 | small, verbatim | none | 29.7 [21.3, 39.2] | 7.3 | 2.5 | 19.9 | 0.866 | +21.7 [+12.6, +31.1] |
 | small, verbatim | rules | 15.6 [10.7, 21.4] | 3.2 | 6.9 | 5.5 | 0.884 | +7.5 [+2.5, +13.7] |
 | small, verbatim + guard | none | 13.5 [11.7, 15.5] | 2.8 | 1.1 | 9.7 | 0.904 | +5.5 [+1.9, +8.2] |
-| small, verbatim + guard | rules | 8.0 [6.4, 9.8] | 2.7 | 1.4 | 3.9 | 0.916 | −0.1 [−3.4, +2.6] |
-| small, verbatim + guard | rules + detector | 8.0 [6.4, 9.8] | 2.7 | 1.4 | 3.9 | 0.916 | −0.0 [−3.4, +2.6] |
+| small, verbatim + guard | rules | 8.0 [6.3, 9.8] | 2.7 | 1.4 | 3.8 | 0.916 | −0.1 [−3.5, +2.6] |
+| small, verbatim + guard | rules + detector | 8.0 [6.3, 9.8] | 2.7 | 1.4 | 3.8 | 0.916 | −0.1 [−3.5, +2.6] |
 | small, plain (**Whisper alone**) | none | 8.1 [5.6, 11.1] | 3.2 | 1.1 | 3.8 | 0.917 | — |
-| **small, plain** | **rules (chosen on dev)** | **7.1 [4.8, 10.1]** | 3.1 | 1.4 | 2.6 | **0.920** | **−1.0 [−1.7, −0.3]** |
+| small, plain | rules | 6.2 [4.7, 7.9] | 2.6 | 1.9 | 1.7 | 0.922 | −1.9 [−3.8, −0.5] |
+| small, plain | LLM (Groq gpt-oss-120b) | 5.7 [4.4, 7.3] | 2.6 | 2.1 | 1.1 | 0.923 | −2.3 [−4.3, −0.9] |
+| **small, plain** | **LLM, deletion-only (chosen on dev)** | **5.7 [4.3, 7.3]** | 2.5 | 2.1 | **1.0** | **0.923** | **−2.4 [−4.3, −0.9]** |
 | large-v3-turbo, verbatim | none | 15.7 [8.7, 24.7] | 3.8 | 0.2 | 11.7 | 0.924 | +7.7 [+0.9, +16.4] |
 | large-v3-turbo, verbatim | rules | 8.0 [4.3, 13.3] | 1.9 | 2.4 | 3.8 | 0.933 | −0.0 [−4.3, +5.4] |
-| small, guarded verbatim | LLM (Groq) | *pending key* | | | | | |
 
-Embedding cosine is all-MiniLM-L6 similarity to the intended text. On dev the ranking was the same; plain + rules scored 5.3% WER.
+Embedding cosine is all-MiniLM-L6 similarity to the intended text. The rules rows include the ellipsis/dash split added in Stage 2 ("can you...can you" is one Whisper token); it moved plain + rules from 7.1% to 6.2% on test, so the earlier number is superseded.
+
+**Rules vs LLM, chosen on dev** (17 speakers, 102 utterances). Test was scored once, for the two plain-decode LLM rows only, because Groq's free daily token quota (200k for gpt-oss-120b) made every extra variant cost a day.
+
+| Dev: ASR | Correction | WER % [95% CI] | Insertions /100 | Words the LLM invented |
+|---|---|---:|---:|---:|
+| small, plain | none | 5.9 [4.7, 7.3] | 2.7 | — |
+| small, plain | rules | 5.0 [3.9, 6.2] | 1.8 | 0 (cannot) |
+| small, plain | LLM | 4.7 [3.8, 5.6] | 1.3 | 3 |
+| **small, plain** | **LLM, deletion-only** | **4.7 [3.8, 5.6]** | 1.3 | 0 (projected out) |
+| small, verbatim + guard | LLM | 5.5 [4.6, 6.3] | 1.8 | 1 |
+| small, verbatim + guard | LLM + detector hints | 6.5 [5.6, 7.5] | 2.6 | 24 |
+| small, verbatim + guard | LLM + detector hints, deletion-only | 6.2 [5.2, 7.1] | 2.2 | 0 |
+
+The LLM, model `openai/gpt-oss-120b` at temperature 0, is told to delete disfluencies only; any word it adds is removed by aligning its output back onto the spoken words. On test it invented 9 words in 198 utterances and had 0 failed requests.
 
 **Disfluency localisation on LibriStutter.** Test speakers, event threshold 0.3 (chosen on dev by F1 from 0.3–0.7). An annotated stutter counts as found if a detected event overlaps it within 0.5 s.
 
@@ -99,7 +114,11 @@ For comparison, on the Kaggle T4 Whisper-small runs at RTF 0.19 and large-v3-tur
 
 **1. Whisper already removes most synthetic stutters.** Plain Whisper alone scores 8.1% WER against the intended text. Explicit correction must be judged against that baseline, not against the raw verbatim transcript. The verbatim → rules jump (29.7 → 15.6) looks impressive but is the wrong comparison.
 
-**2. Final text = plain decode + rules (chosen on dev).** It is the only system significantly better than Whisper alone, at −1.0 points [−1.7, −0.3]. It also has the fewest insertions, meaning the least leftover disfluency (2.6 per 100 words), and the highest semantic similarity.
+**2. Final text = plain decode + LLM, deletion-only (chosen on dev); rules as the offline fallback.** On dev the LLM beat the rules by 0.3 points (4.7 vs 5.0) and the deletion-only version tied the free one, so the tie went to deletion-only, which cannot hallucinate. On test both are clearly better than Whisper alone (LLM −2.4 [−4.3, −0.9], rules −1.9 [−3.8, −0.5]). The gap between them is small and their CIs overlap.
+
+The rules stay in the product for three reasons. They need no network, API key or quota, they run in under 1 ms, and private audio must never be sent to a third party: the user's own recordings in Stage 2 were corrected with rules only.
+
+**2b. Detector hints hurt the LLM** (dev 6.5% vs 5.5% without). With "possible disfluency at word i" hints the model became more aggressive and also invented 24 words. Deletion-only projection removes the inventions but not the over-deletion.
 
 **3. The verbatim decode is still needed, but for the timeline, not the text.** On real speech the prompt makes disfluencies visible 3–6× more often: Interjection 12 → 76%, SoundRep 9 → 60%. Without it the demo could not show the user where the stutters are.
 
@@ -118,7 +137,8 @@ The cost is that 13% of fluent clips show a spurious filler or repeat. Some of t
 - LibriStutter is synthetic: stutters are spliced audio with clean boundaries, which is probably why plain Whisper skips them so easily. Real stuttered speech will be harder; your scripted recordings in Stage 3 are the real-speech test.
 - LibriStutter has no blocks or interjections, so neither appears in the localisation table.
 - The SEP-28k verbatim check ran before the decode guard existed. On 3 s clips the guard rarely triggers, so the effect should be small.
-- The LLM corrector is implemented and cached but not yet scored: the Groq key isn't in this repo's `.env`.
+- The LLM test rows cover the plain decode only (daily quota). The verbatim-decode LLM variants were dev-only, and they lost there.
+- The LLM output is cached (`outputs/llm_cache`, not committed), so the numbers are reproducible without new API calls. A different Groq model version would change them.
 
 ### Reproduce
 
