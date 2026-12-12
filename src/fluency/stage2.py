@@ -232,7 +232,10 @@ def score(out_dir, device=None):
     names = ["input", "clean", "ceiling", *SYSTEMS]
     by = {s: {r["id"]: r for r in rows if r["system"] == s and not r.get("missing")} for s in names}
     ids = [m["id"] for m in meta]
-    spk = {m["id"]: m["speaker"] for m in meta}
+    # CIs resample speakers; with a single speaker (own-voice case study) resample sentences.
+    one = len({m["speaker"] for m in meta}) == 1
+    spk = {m["id"]: (m["id"] if one else m["speaker"]) for m in meta}
+    summary["ci_unit"] = "sentence" if one else "speaker"
     for s, recs in by.items():
         have = [i for i in ids if i in recs]
         summary["systems"][s] = {"label": LABEL[s], "n": len(recs), **{

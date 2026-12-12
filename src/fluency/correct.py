@@ -65,8 +65,30 @@ def collapse_prolongation(token, vocab=None):
     return one
 
 
+def split_joined(words):
+    """Split tokens Whisper glued across an ellipsis or dash ("you...can", "go—go") so
+    repetitions around them are visible (found on real speech: "Can you...can you").
+    Timestamps are shared out in proportion to length."""
+    out = []
+    for w in words:
+        parts = [p for p in re.split(r"(?<=\w)(?:\.\.\.|\u2026|\u2014|--)(?=\w)", w["text"]) if p]
+        if len(parts) == 1:
+            out.append(w)
+            continue
+        span, total = w["end"] - w["start"], sum(len(p) for p in parts)
+        t = w["start"]
+        for i, p in enumerate(parts):
+            d = span * len(p) / total
+            out.append({**w, "text": p + ("," if i < len(parts) - 1 else ""), "start": t, "end": t + d})
+            t += d
+    return out
+
+
 def correct(words, threshold=0.5, use_detector=True, vocab=None):
-    """-> {"keep": [idx], "edits": [{idx, text, rule}], "text": corrected, "tokens": [...]}"""
+    """-> {"keep": [idx], "edits": [{idx, text, rule}], "text": corrected, "tokens": [...]}
+
+    Indices refer to split_joined(words), returned as "words"."""
+    words = split_joined(words)
     tokens = [collapse_prolongation(collapse_hyphen_stutter(w["text"]), vocab) for w in words]
     changed = {i: ("prolongation" if re.search(r"([a-zA-Z])\1\1", w["text"]) else "part_word")
                for i, (w, t) in enumerate(zip(words, tokens)) if t != w["text"]}
@@ -140,7 +162,7 @@ def correct(words, threshold=0.5, use_detector=True, vocab=None):
     edits = [{"idx": i, "text": words[i]["text"], "rule": r} for i, r in sorted(drop.items())]
     edits += [{"idx": i, "text": words[i]["text"], "rule": r, "to": tokens[i]}
               for i, r in sorted(changed.items()) if i in keep]
-    return {"keep": keep, "edits": edits, "tokens": tokens,
+    return {"keep": keep, "edits": edits, "tokens": tokens, "words": words,
             "text": detokenize([tokens[i] for i in keep])}
 
 

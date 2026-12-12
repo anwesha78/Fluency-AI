@@ -55,3 +55,8 @@ def test_meaning_words_never_inserted():
     out = correct(words)
     kept = [words[i]["text"] for i in out["keep"]]
     assert kept == ["we", "went", "to", "the", "store", "yesterday"]
+
+
+def test_repetition_across_ellipsis():
+    assert fix("Can you...can you send me the report by tonight?") == "Can you send me the report by tonight?"
+    assert fix("We should...we should go") == "We should go"

@@ -10,8 +10,10 @@ below the recording's global 3rd percentile), in dB. A global floor alone is wro
 added noise raises a stretch's median level and would make it look cleaner. A stretch is acceptable
 if its SNR is >= snr_ok or within snr_margin of the cleanest stretch (absolute SNR
 varies a lot between recordings; LibriVox files range ~12-35 dB), and the longest
-acceptable stretch wins (capped at max_s, cut at a word boundary). Cloning models want 5-12 s of clean speech: XTTS conditions on
-up to ~30 s, F5-TTS on <=12 s plus its transcript.
+acceptable stretch wins (capped at max_s, cut at a word boundary).
+max_s = 10 s for every system (same reference for all): F5-TTS silently clips a
+reference over ~12 s but keeps the full transcript, then speaks the unmatched tail
+("...o'clock the bake" leaked into every output from a 12.0 s reference).
 """
 
 import numpy as np
@@ -27,15 +29,15 @@ def frame_energy_db(wav, sr, frame_s=0.03):
     return 10 * np.log10(e), frame_s
 
 
-def pick_reference(wav, sr, res, min_s=3.0, max_s=12.0, p_thr=0.3, max_gap_s=0.8, snr_ok=20.0, snr_margin=6.0):
+def pick_reference(wav, sr, res, min_s=3.0, max_s=10.0, p_thr=0.3, max_gap_s=0.8, snr_ok=20.0, snr_margin=6.0):
     """res: Pipeline.analyse() output (16 kHz analysis); wav/sr: the audio to cut from."""
     words = res["text_words"]
     if not words:
         return None
     fp = frame_probs(np.array(res["window_starts"]), np.array(res["window_probs"]), res["duration_s"])
     dis = 1 - fp[:, FLUENT]
-    bad_t = [(w["start"] - 0.3, w["end"] + 0.3) for e in correct(res["words"], use_detector=False)["edits"]
-             for w in [res["words"][e["idx"]]]]
+    c = correct(res["words"], use_detector=False)
+    bad_t = [(c["words"][e["idx"]]["start"] - 0.3, c["words"][e["idx"]]["end"] + 0.3) for e in c["edits"]]
 
     def fluent(w):
         a, b = int(w["start"] / 0.1), max(int(w["start"] / 0.1) + 1, int(np.ceil(w["end"] / 0.1)))
