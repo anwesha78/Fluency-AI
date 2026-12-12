@@ -30,7 +30,8 @@ class Scorer:
 
     @cached_property
     def utmos_model(self):
-        return torch.hub.load("tarepan/SpeechMOS:v1.2.0", "utmos22_strong", trust_repo=True).to(self.device).eval()
+        return torch.hub.load("tarepan/SpeechMOS:v1.2.0", "utmos22_strong", trust_repo=True,
+                              skip_validation=True).to(self.device).eval()
 
     @cached_property
     def judge(self):
@@ -79,6 +80,33 @@ def f0_contour(wav, sr=SR):
 
     f0, voiced, _ = librosa.pyin(wav, fmin=60, fmax=400, sr=sr, frame_length=1024, hop_length=160)
     return np.where(voiced, f0, np.nan)
+
+
+def prosody(wav, ref, n_words):
+    """F0 and rate of `wav` vs `ref` (real fluent speech of the same words and speaker).
+
+    f0_rmse_cents   pitch-contour error after DTW alignment on MFCCs, over frames voiced
+                    in both; cents (1/100 semitone) so it is comparable across voices
+    f0_shift_st     median-F0 difference in semitones (is the voice's pitch level kept?)
+    rate_ratio      words per second of VAD speech, relative to the reference
+    """
+    import librosa
+
+    from fluency.audio import speech_seconds
+
+    f0a, f0b = f0_contour(wav), f0_contour(ref)
+    ma = librosa.feature.mfcc(y=wav, sr=SR, n_mfcc=13, hop_length=160)
+    mb = librosa.feature.mfcc(y=ref, sr=SR, n_mfcc=13, hop_length=160)
+    _, wp = librosa.sequence.dtw(X=ma, Y=mb, metric="cosine")
+    ia, ib = wp[::-1, 0], wp[::-1, 1]
+    ia, ib = np.minimum(ia, len(f0a) - 1), np.minimum(ib, len(f0b) - 1)
+    a, b = f0a[ia], f0b[ib]
+    both = ~np.isnan(a) & ~np.isnan(b)
+    cents = 1200 * np.log2(a[both] / b[both]) if both.any() else np.array([np.nan])
+    st = 12 * np.log2(np.nanmedian(f0a) / np.nanmedian(f0b))
+    ra, rb = n_words / max(speech_seconds(wav), 1e-3), n_words / max(speech_seconds(ref), 1e-3)
+    return {"f0_rmse_cents": float(np.sqrt(np.mean(cents ** 2))), "f0_shift_st": float(st),
+            "rate_wps": float(ra), "rate_ratio": float(ra / rb)}
 
 
 def _ok(x):

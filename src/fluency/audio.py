@@ -50,3 +50,12 @@ def vad_segments(wav, sr=SR, max_chunk_s=25.0, merge_gap_s=1.5, pad_s=0.15):
         step = (e - s) / n
         out += [(round(s + k * step, 3), round(s + (k + 1) * step, 3)) for k in range(n)]
     return out
+
+
+def speech_seconds(wav, sr=SR):
+    """Total voiced-speech time by Silero VAD (pauses excluded): the speaking-rate denominator."""
+    import torch
+    from silero_vad import get_speech_timestamps
+
+    ts = get_speech_timestamps(torch.from_numpy(wav), _vad_model(), sampling_rate=sr, return_seconds=True)
+    return float(sum(t["end"] - t["start"] for t in ts))

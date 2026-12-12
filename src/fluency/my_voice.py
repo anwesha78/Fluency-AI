@@ -4,6 +4,7 @@
     python -m fluency.my_voice record [--only B03]
     python -m fluency.my_voice import --part A FILE   (or --item B03 FILE, --part C FILE ...)
     python -m fluency.my_voice check
+    python -m fluency.my_voice normalise      # loudness-normalised copies (originals untouched)
 
 Everything is written under data/my_voice/ (git-ignored). Nothing in this module
 uploads anything, and kaggle/launch.py refuses any job that mentions my_voice.
@@ -190,6 +191,38 @@ def check():
         print(f"{k}: {len(wav) / sr:6.1f} s  peak {np.abs(wav).max():.2f}  ~SNR {snr:4.1f} dB{flag}")
 
 
+NORM_DIR = OUT / "normalised"
+TARGET_LUFS = -23.0  # EBU R128 broadcast loudness
+PEAK_CEIL = 0.89     # about -1 dBFS
+
+
+def normalise():
+    """Copies of every take at -23 LUFS integrated loudness (ITU-R BS.1770), with
+    gain capped so the peak stays under -1 dBFS. The originals are never modified.
+    Some takes peaked at only 0.07-0.09 but had 29-58 dB SNR, so gain fixes them;
+    re-recording is not needed."""
+    import pyloudnorm as pyln
+    import soundfile as sf
+
+    man = manifest()
+    NORM_DIR.mkdir(parents=True, exist_ok=True)
+    for k in sorted(man):
+        wav, sr = sf.read(ROOT / man[k]["path"], dtype="float32")
+        wav = wav if wav.ndim == 1 else wav.mean(1)
+        loud = pyln.Meter(sr).integrated_loudness(wav)
+        gain_db = TARGET_LUFS - loud
+        peak = float(np.abs(wav).max())
+        gain_db = min(gain_db, 20 * np.log10(PEAK_CEIL / max(peak, 1e-9)))
+        out = wav * 10 ** (gain_db / 20)
+        path = NORM_DIR / f"{k}.wav"
+        sf.write(path, out, sr)
+        man[k]["norm_path"] = str(path.relative_to(ROOT))
+        man[k]["norm"] = {"lufs_before": round(loud, 1), "gain_db": round(gain_db, 1),
+                          "peak_after": round(float(np.abs(out).max()), 2)}
+        print(f"{k}: {loud:6.1f} LUFS  gain {gain_db:+5.1f} dB  peak {np.abs(out).max():.2f}")
+    save_manifest(man)
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -200,6 +233,7 @@ def main():
     i.add_argument("--item", required=True, help="A01, B01..B10 or C01..C10")
     i.add_argument("file")
     sub.add_parser("check")
+    sub.add_parser("normalise")
     a = ap.parse_args()
     if a.cmd == "script":
         sys.stdout.write(script_markdown())
@@ -207,6 +241,8 @@ def main():
         record(a.only)
     elif a.cmd == "import":
         import_file(a.item, a.file)
+    elif a.cmd == "normalise":
+        normalise()
     else:
         check()
 

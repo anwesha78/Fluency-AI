@@ -1,0 +1,1 @@
+[{"name": "stage2_f5fix", "cmd": ["-m", "fluency.stage2", "refix-f5", "--out-dir", "{WORK}/outputs/stage2"]}]

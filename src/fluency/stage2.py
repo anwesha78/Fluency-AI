@@ -79,10 +79,13 @@ def my_voice_items():
     if missing:
         raise SystemExit(f"record these first (python -m fluency.my_voice record): {missing}")
     items = []
+    if not all("norm_path" in v for v in man.values()):
+        raise SystemExit("run `python -m fluency.my_voice normalise` first")
+    path = lambda k: str(ROOT / man[k]["norm_path"])  # loudness-normalised copies  # noqa: E731
     for i in range(1, 11):
-        b, c = man[f"B{i:02d}"], man.get(f"C{i:02d}")
-        items.append({"id": f"B{i:02d}", "speaker": "me", "input": str(ROOT / b["path"]), "intended": b["intended"],
-                      "clean": str(ROOT / c["path"]) if c else None, "pool": [str(ROOT / man["A01"]["path"])]})
+        b, c = f"B{i:02d}", f"C{i:02d}"
+        items.append({"id": b, "speaker": "me", "input": path(b), "intended": man[b]["intended"],
+                      "clean": path(c) if c in man else None, "pool": [path("A01")]})
     assert all(str(OUT) in it["input"] for it in items)
     return items
 
@@ -92,6 +95,15 @@ def choose(cands, snr_ok=20.0, margin=6.0):
     top = max(c["snr_db"] for c in cands)
     ok = [c for c in cands if c["snr_db"] >= min(snr_ok, top - margin)]
     return max(ok, key=lambda c: (c["dur"], c["snr_db"]))
+
+
+def transcribe_ref(pipe, wav24):
+    import librosa
+
+    w16 = librosa.resample(wav24, orig_sr=REF_SR, target_sr=SR)
+    from fluency.correct import detokenize
+
+    return detokenize([w["text"] for w in pipe.asr.transcribe(w16, verbatim=False)])
 
 
 def build(items, out_dir, text_source="rules", private=False):
@@ -120,6 +132,10 @@ def build(items, out_dir, text_source="rules", private=False):
             ref_path.parent.mkdir(parents=True, exist_ok=True)
             sf.write(ref_path, w, REF_SR)
             ref["f0_hz"] = median_f0(w, REF_SR)
+            # F5-TTS needs the exact transcript of the reference audio. Text sliced from
+            # pipeline word timestamps can miss a word that is partly inside the cut, and
+            # F5 then speaks the leftover words (seen on Kaggle), so transcribe the cut itself.
+            ref["text_from_words"], ref["text"] = ref["text"], transcribe_ref(pipe, w)
             refs[it["speaker"]] = {**ref, "wav": str(ref_path), "voice": kokoro_voice(ref["f0_hz"])}
         ref = refs[it["speaker"]]
         if ref is None:
@@ -142,7 +158,7 @@ def build(items, out_dir, text_source="rules", private=False):
     synthesize(meta, out_dir)
 
 
-def synthesize(meta, out_dir):
+def synthesize(meta, out_dir, only=None):
     jobs = {s: [] for s in SYSTEMS}
     for m in meta:
         d, r = Path(m["dir"]), m["ref"]
@@ -152,6 +168,8 @@ def synthesize(meta, out_dir):
         jobs["B1_f5"].append({**base, "out": str(d / "B1_f5.wav")})
         jobs["B2_xtts"].append({**base, "out": str(d / "B2_xtts.wav")})
     for system, env in SYSTEMS.items():  # Kokoro must run before Seed-VC
+        if only and system not in only:
+            continue
         jf, rf = Path(out_dir) / f"jobs_{system}.jsonl", Path(out_dir) / f"results_{system}.jsonl"
         jf.write_text("".join(json.dumps(j) + "\n" for j in jobs[system]))
         py = ENVS / env / "bin" / "python"
@@ -164,7 +182,7 @@ def synthesize(meta, out_dir):
 
 # ---------------------------------------------------------------- score
 def score(out_dir, device=None):
-    from fluency.speech_metrics import Scorer, bootstrap, paired_bootstrap, wer_cer
+    from fluency.speech_metrics import Scorer, bootstrap, paired_bootstrap, prosody, wer_cer
 
     out_dir = Path(out_dir)
     meta = [json.loads(line) for line in open(out_dir / "meta.jsonl")]
@@ -192,6 +210,8 @@ def score(out_dir, device=None):
                    "utmos": sc.utmos(w), "wer": wer, "cer": cer, "wer_vs_intended": wer_int,
                    "secs_clean": sc.secs(w, clean) if clean is not None and name != "clean" else None,
                    "secs_ref": sc.secs(w, ref), "disfluent_share": sc.disfluent_share(w), "asr": hyp}
+            if clean is not None and name != "clean":
+                rec.update(prosody(w, clean, len(m["intended"].split())))
             t = timing.get(name, {}).get(m["id"])
             if t and "seconds" in t:
                 rec["synth_s"] = t["seconds"]
@@ -206,7 +226,8 @@ def score(out_dir, device=None):
               flush=True)
     (out_dir / "scores.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
     summary = {"n_items": len(meta), "n_speakers": len({m["speaker"] for m in meta}), "systems": {}}
-    metrics = ["secs_clean", "utmos", "wer", "cer", "wer_vs_intended", "disfluent_share", "rtf", "dur_s"]
+    metrics = ["secs_clean", "utmos", "wer", "cer", "wer_vs_intended", "disfluent_share", "rtf", "dur_s",
+               "f0_rmse_cents", "f0_shift_st", "rate_ratio"]
     names = ["input", "clean", "ceiling", *SYSTEMS]
     by = {s: {r["id"]: r for r in rows if r["system"] == s and not r.get("missing")} for s in names}
     ids = [m["id"] for m in meta]
@@ -218,7 +239,8 @@ def score(out_dir, device=None):
     summary["delta_vs_A"] = {
         s: {k: paired_bootstrap([by["A_seedvc"].get(i, {}).get(k) for i in ids], [by[s].get(i, {}).get(k) for i in ids],
                                 [spk[i] for i in ids])
-            for k in ["secs_clean", "utmos", "wer", "cer", "disfluent_share", "rtf"]} for s in ("B1_f5", "B2_xtts")}
+            for k in ["secs_clean", "utmos", "wer", "cer", "wer_vs_intended", "disfluent_share", "rtf",
+                      "f0_rmse_cents", "rate_ratio"]} for s in ("B1_f5", "B2_xtts")}
     summary["failures"] = {s: [r["id"] for r in rows if r["system"] == s and r.get("missing")] for s in SYSTEMS}
     summary["reference"] = {"dur_s": bootstrap([m["ref"]["dur"] for m in meta]),
                             "snr_db": bootstrap([m["ref"]["snr_db"] for m in meta])}
@@ -247,9 +269,49 @@ def kaggle(out_dir, run_dir, limit=None):
     score(out_dir)
 
 
+def refix_f5(out_dir):
+    """Kaggle: reuse the attached Stage 2 run, re-transcribe each reference from its own
+    audio, regenerate only F5-TTS, and re-score everything."""
+    import shutil
+
+    from fluency.asr import Transcriber
+    from fluency.libristutter import INPUT
+
+    src = next(p.parent for p in INPUT.rglob("meta.jsonl") if p.parent.name == "stage2")
+    out_dir = Path(out_dir)
+    shutil.copytree(src, out_dir, dirs_exist_ok=True)
+    env = {**os.environ, "FLUENCY_ENVS": str(ENVS), "FLUENCY_THIRD_PARTY": "/tmp/third_party"}
+    os.environ.update(env)
+    subprocess.run(["bash", str(SYNTH / "setup_envs.sh")], check=True, env=env)
+    tr = Transcriber("openai/whisper-small", verbatim=False)
+
+    class P:  # transcribe_ref only needs pipe.asr
+        asr = tr
+    meta = [json.loads(line) for line in open(out_dir / "meta.jsonl")]
+    old_root = str(Path(meta[0]["dir"]).parents[1])
+    for m in meta:
+        m["dir"] = m["dir"].replace(old_root, str(out_dir))
+        m["ref"]["wav"] = m["ref"]["wav"].replace(old_root, str(out_dir))
+        if "text_from_words" not in m["ref"]:
+            m["ref"]["text_from_words"] = m["ref"]["text"]
+            m["ref"]["text"] = transcribe_ref(P, load_audio(m["ref"]["wav"], sr=REF_SR))
+    (out_dir / "meta.jsonl").write_text("".join(json.dumps(m) + "\n" for m in meta))
+    for f in out_dir.glob("results_B1_f5.jsonl"):
+        f.rename(f.with_suffix(".v1.jsonl"))
+    synthesize(meta, out_dir, only={"B1_f5"})
+    from stutter.evaluate import find_run_dir
+
+    onnx_dir = Path("/tmp/fluency_onnx")
+    subprocess.run([sys.executable, "-m", "stutter.export_onnx", "--run-dir",
+                    str(find_run_dir(str(INPUT) + "/**/outputs/r3_wavlm_s42")), "--out-dir", str(onnx_dir)],
+                   check=True, env={**env, "FLUENCY_DEVICE": "cpu"})
+    os.environ["FLUENCY_ONNX"] = str(onnx_dir / "model_int8.onnx")
+    score(out_dir)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["build", "synth", "score", "kaggle"])
+    ap.add_argument("action", choices=["build", "synth", "score", "kaggle", "refix-f5"])
     ap.add_argument("--run-dir", help="kaggle: detector checkpoint run dir")
     ap.add_argument("--set", choices=["libristutter", "my_voice"])
     ap.add_argument("--out-dir", required=True)
@@ -262,6 +324,8 @@ def main():
     elif a.action == "synth":
         meta = [json.loads(line) for line in open(Path(a.out_dir) / "meta.jsonl")]
         synthesize(meta, a.out_dir)
+    elif a.action == "refix-f5":
+        refix_f5(a.out_dir)
     elif a.action == "kaggle":
         from stutter.evaluate import find_run_dir
 
