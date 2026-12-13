@@ -1,6 +1,6 @@
 # Phase 3: end-to-end stutter correction
 
-Status: Stage 1 (analysis pipeline and text correction, rules vs LLM) is done. Stage 2 (speech generation in the speaker's voice) is below. Stages 3–4 (full evaluation and demo) are not started.
+Status: Stages 1 (analysis and text correction) and 2 (corrected speech in the speaker's voice) are done. Stages 3–4 (full evaluation and demo) are not started.
 
 ## Stage 1: pipeline and text correction
 
@@ -151,4 +151,118 @@ python kaggle/launch.py push --kernel fluency-p3-gold --jobs kaggle/jobs/p3_gold
 PYTHONPATH=src python -m fluency.eval_text [--llm]            # -> results/phase3_stage1.json
 PYTHONPATH=src python -m fluency.latency AUDIO... --mode accurate   # Mac CPU latency
 PYTHONPATH=src python -m fluency.pipeline my_audio.wav        # one file
+```
+
+## Stage 2: corrected speech in the speaker's own voice
+
+### The systems (`src/fluency/stage2.py`, `src/fluency/synth/`)
+
+```
+stuttered audio ─► Stage 1 pipeline ─► corrected text ──────────────┐
+       │                                                            ▼
+       └─► reference picker ─► ≤10 s fluent clip ─► A: Kokoro-82M TTS ─► Seed-VC (voice conversion)
+                                                    B1: F5-TTS   (zero-shot clone, needs ref transcript)
+                                                    B2: XTTS-v2  (zero-shot clone)
+```
+
+- **Option A: generic TTS, then voice conversion.** Kokoro-82M speaks the text in a stock voice, gender-matched by the reference's median F0 (≥ 165 Hz → female voice). Seed-VC v1 then converts it to the speaker's timbre in 30 diffusion steps. Intelligibility comes from a strong TTS, and only the timbre comes from the speaker.
+- **Option B: zero-shot cloning.** F5-TTS (`F5TTS_v1_Base`, 32 flow steps) and XTTS-v2 (temperature 0.65, seed 0) read the text directly in the reference voice. XTTS-v2 is loaded from the HF cache.
+- **Isolation.** Each system has its own Python 3.11 venv (`synth/setup_envs.sh`), because their torch and transformers pins conflict: Seed-VC needs torch 2.4 and transformers 4.46, XTTS needs transformers < 4.58. The main process sends JSONL jobs and reads back JSONL results.
+
+**Automatic reference choice (`reference.py`).** The reference is the longest stretch of the speaker's audio that passes three fluency tests:
+- the detector's frame P(disfluent) is below 0.3;
+- no verbatim-transcript edit falls within 0.3 s of the stretch;
+- no word gap is longer than 0.8 s, which would suggest a block.
+
+Among those stretches, it takes the least noisy one. SNR is measured against a stretch-local noise floor, and a stretch is acceptable when SNR ≥ min(20 dB, best − 6 dB).
+
+The reference is 3–10 s. The 10 s cap matters: F5-TTS clips references longer than about 12 s, and the clipped words then leak into its output. Picked references averaged 9.4 s at 31 dB SNR.
+
+**Text.** Every system speaks the Stage 1 rules output. The Groq LLM (the Stage 1 winner) is not used here, so that the API key never goes to Kaggle and private speech is never sent to a third party.
+
+### Evaluation
+
+**Data.** LibriStutter test speakers: 33 speakers, 2 stuttered utterances each, 66 items. The reference is cut from a *different* utterance by the same speaker. "Real fluent speech" is the original LibriSpeech recording of the same sentence.
+
+**Metrics.**
+- **Speaker similarity:** ECAPA (speechbrain) cosine between the output and the speaker's real fluent speech. The ceiling row is the same score between the reference and the real speech, i.e. what a perfect clone could reach.
+- **Naturalness:** UTMOS22.
+- **WER vs intended text:** transcribed by Whisper-large-v3-turbo, a different model from the pipeline's, so the pipeline is not marking its own work.
+- **Disfluent share:** share of frames the Stage 1 detector flags at threshold 0.3.
+- **Prosody:** F0 RMSE in cents after MFCC-DTW alignment with the real speech, and speaking rate (words per VAD-second) as a ratio to the real speech.
+- **Speed:** RTF on a T4. Option A includes Kokoro's time.
+
+**Statistics.** 95% CIs come from a cluster bootstrap over speakers. Deltas use a paired bootstrap.
+
+### Results (LibriStutter test speakers, Kaggle T4)
+
+| Row | Speaker sim. ↑ | UTMOS ↑ | WER vs intended ↓ | Disfluent share ↓ | F0 RMSE (cents) ↓ | Rate ratio | RTF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ceiling (reference vs real fluent) | 0.797 [0.766, 0.826] | | | | | | |
+| Stuttered input | — | 3.83 | 4.8% | 19.4% | — | 0.92 | |
+| Real fluent speech | — | 4.14 | 1.7% | 0.7% | — | 1.00 | |
+| Kokoro alone (before VC) | 0.102 | 4.46 | 5.6% | 0.7% | 469 | 1.05 | 0.03 |
+| **A: Kokoro + Seed-VC** | 0.696 [0.664, 0.729] | 3.98 [3.87, 4.07] | **5.2%** [3.7, 6.8] | 0.9% | **376** | 1.03 | **0.39** |
+| **B1: F5-TTS** | **0.745** [0.712, 0.779] | 3.75 [3.65, 3.86] | 5.7% [4.1, 7.4] | 0.9% | 440 | 1.07 | 0.55 |
+| **B2: XTTS-v2** | 0.589 [0.564, 0.613] | **4.04** [3.95, 4.12] | 6.5% [4.5, 8.5] | 1.4% | 547 | **1.00** | 0.48 |
+
+| Δ vs A [95% CI] | Speaker sim. | UTMOS | WER (points) | RTF |
+|---|---:|---:|---:|---:|
+| B1: F5-TTS | **+0.049** [+0.037, +0.061] | −0.22 [−0.31, −0.13] | +0.5 [−0.2, +1.2] | +0.15 |
+| B2: XTTS-v2 | −0.107 [−0.138, −0.078] | +0.06 [−0.04, +0.17] | +1.3 [+0.4, +2.2] | +0.09 |
+
+Similarity of the stuttered input is not reported: LibriStutter splices stutters into the very recording used as "real fluent speech", so it scores 0.99 trivially.
+
+### Real speech: the author's own voice (case study, run locally only)
+
+The same three systems were run on the author's own recordings, on a Mac CPU and fully offline:
+- **Reference pool:** about 90 s of fluent reading.
+- **Inputs:** 10 scripted sentences with deliberate repetitions, prolongations and blocks (`docs/recording_script.md`).
+- **Comparison:** the same 10 sentences read fluently.
+
+Under the project's privacy rule, these recordings never leave the machine (no Kaggle, no Groq). The audio, its transcripts and the per-item scores are not in this repository.
+
+### What this means (decisions to defend)
+
+**1. There is no single winner. The choice depends on the use.**
+- **F5-TTS (B1) sounds most like the speaker** (+0.049 over A, 93% of the way from Kokoro's stock voice to the ceiling vs 85% for A). It is the least natural of the three by UTMOS.
+- **XTTS-v2 (B2) is the most natural and matches speaking rate best,** but it sounds least like the speaker and has the most word errors.
+- **Kokoro + Seed-VC (A) has the lowest WER, F0 error and latency,** and is second on similarity.
+
+For a tool whose user wants to hear *themselves* speaking fluently, similarity matters most, so **B1 (F5-TTS) is the default**. A is the fallback when F5 fails or speed matters.
+
+**2. Text correction errors, not synthesis, dominate WER.** Kokoro alone, which speaks the corrected text in a stock voice, already scores 5.6%. All the cloned systems are within about 1 point of that. Better text correction (the Stage 1 LLM) would lower every system's WER.
+
+**3. All systems remove disfluency.** The detector's disfluent share drops from 19.4% in the input to about 1%, the same level as real fluent speech (0.7%). This works by design: the systems never see the stuttered audio, only the corrected text and a fluent reference.
+
+**4. UTMOS rewards synthetic cleanliness.** Kokoro alone (4.46) scores above real speech (4.14). UTMOS alone can't tell whether a clone sounds like the person, which is why it is reported next to speaker similarity and a human listening test is planned for Stage 3.
+
+### Failure modes found (and fixed)
+
+1. **F5-TTS spoke words that were not in the target text.** F5 needs the exact transcript of the reference clip. Text sliced from the pipeline's word timestamps sometimes included a word that was only half inside the cut. *Fix:* transcribe the cut itself.
+2. **F5-TTS leaked reference words into every output on references longer than 12 s.** F5 silently clips long references, so the transcript no longer matched the audio. *Fix:* 10 s cap for all systems. Before the fix, WER on the author's own recordings was 32%; after it, 0%.
+3. **F5-TTS babbled for 58 s on one public speaker.** Whisper stopped after 6 of the 15 words in that speaker's reference. F5 sets output length from the ratio of transcript length to reference duration, so the short transcript stretched the output. *Fix:* if the transcript covers less than 80% of the words the timestamps place in the cut, try the verbatim decode, then fall back to the timestamp text. Only that speaker's 2 items were regenerated, which took F5 from 11.8% to 5.7% WER (`fluency-p3-stage2c`).
+4. **The text rules missed "can you...can you".** Whisper writes it as one token. *Fix:* `split_joined` splits on ellipses and dashes before the repetition rules. It also improved Stage 1 (rules 7.1% → 6.2% on test).
+5. **Seed-VC on a Mac CPU took 667 s for 5.7 s of audio.** fp16 autocast on CPU is emulated. *Fix:* fp32 and no autocast, bringing it to about RTF 10. MPS fails on Seed-VC's pinned torch 2.4.
+6. **The first SNR estimate preferred noisy references.** A global noise floor makes loud background noise look like signal. *Fix:* a stretch-local floor and a relative acceptance rule.
+
+### Caveats
+
+- LibriStutter speakers are read audiobook speech with clean references. Real users will have noisier phone audio.
+- Speaker similarity uses one embedding model, ECAPA. It is a proxy, and the human similarity/MOS test is in Stage 3.
+- F0 RMSE compares against one real reading. A different but natural intonation is counted as error.
+- RTFs come from different hardware for the two parts (T4 for the public set, Mac CPU for the case study) and include model warm-up only once per run.
+
+### Reproduce
+
+```bash
+python kaggle/launch.py push --kernel fluency-p3-stage2 --jobs kaggle/jobs/p3_stage2.json --no-data \
+  --extra-source fluency-p1-round3 --extra-source fluency-p3-gold --dataset danimarch/libristutter-unchanged \
+  --dataset victorling/librispeech-clean --dataset raynardj/librispeech-transcript \
+  --pip silero-vad --pip onnxruntime --pip onnx --pip speechbrain --pip jiwer
+# own voice, locally (never uploaded):
+python -m fluency.my_voice normalise
+bash src/fluency/synth/setup_envs.sh
+python -m fluency.stage2 build --set my_voice --out-dir data/my_voice/stage2
+python -m fluency.stage2 score --out-dir data/my_voice/stage2 --device cpu
 ```
