@@ -97,13 +97,27 @@ def choose(cands, snr_ok=20.0, margin=6.0):
     return max(ok, key=lambda c: (c["dur"], c["snr_db"]))
 
 
-def transcribe_ref(pipe, wav24):
+def transcribe_ref(pipe, wav24, fallback=None, min_cover=0.8):
+    """Transcript of the reference cut itself (F5-TTS needs it to match the audio exactly).
+
+    F5 sets the output length from len(ref_text) vs ref duration, so a transcript that is
+    too short makes it babble for a minute (speaker 103 on Kaggle: Whisper stopped after
+    6 of 15 words). If the plain decode covers < min_cover of the words the pipeline's
+    timestamps put in the cut, try the verbatim decode, then fall back to that text."""
     import librosa
 
-    w16 = librosa.resample(wav24, orig_sr=REF_SR, target_sr=SR)
     from fluency.correct import detokenize
 
-    return detokenize([w["text"] for w in pipe.asr.transcribe(w16, verbatim=False)])
+    w16 = librosa.resample(wav24, orig_sr=REF_SR, target_sr=SR)
+    expected = len(fallback.split()) if fallback else 0
+    best = ""
+    for verbatim in (False, True):
+        text = detokenize([w["text"] for w in pipe.asr.transcribe(w16, verbatim=verbatim)])
+        if not expected or len(text.split()) >= min_cover * expected:
+            return text
+        best = max(best, text, key=lambda t: len(t.split()))
+    print(f"reference transcript too short ({len(best.split())}/{expected} words); using timestamp text")
+    return fallback
 
 
 def build(items, out_dir, text_source="rules", private=False):
@@ -135,7 +149,7 @@ def build(items, out_dir, text_source="rules", private=False):
             # F5-TTS needs the exact transcript of the reference audio. Text sliced from
             # pipeline word timestamps can miss a word that is partly inside the cut, and
             # F5 then speaks the leftover words (seen on Kaggle), so transcribe the cut itself.
-            ref["text_from_words"], ref["text"] = ref["text"], transcribe_ref(pipe, w)
+            ref["text_from_words"], ref["text"] = ref["text"], transcribe_ref(pipe, w, fallback=ref["text"])
             refs[it["speaker"]] = {**ref, "wav": str(ref_path), "voice": kokoro_voice(ref["f0_hz"])}
         ref = refs[it["speaker"]]
         if ref is None:
@@ -293,16 +307,27 @@ def refix_f5(out_dir):
         asr = tr
     meta = [json.loads(line) for line in open(out_dir / "meta.jsonl")]
     old_root = str(Path(meta[0]["dir"]).parents[1])
+    fixed = {}  # speaker -> new reference text, only where the transcript guard changes it
     for m in meta:
         m["dir"] = m["dir"].replace(old_root, str(out_dir))
         m["ref"]["wav"] = m["ref"]["wav"].replace(old_root, str(out_dir))
-        if "text_from_words" not in m["ref"]:
-            m["ref"]["text_from_words"] = m["ref"]["text"]
-            m["ref"]["text"] = transcribe_ref(P, load_audio(m["ref"]["wav"], sr=REF_SR))
+        m["ref"].setdefault("text_from_words", m["ref"]["text"])
+        if m["speaker"] not in fixed:
+            new = transcribe_ref(P, load_audio(m["ref"]["wav"], sr=REF_SR), fallback=m["ref"]["text_from_words"])
+            fixed[m["speaker"]] = new if new != m["ref"]["text"] else None
+        if fixed[m["speaker"]]:
+            m["ref"]["text_v1"], m["ref"]["text"] = m["ref"]["text"], fixed[m["speaker"]]
     (out_dir / "meta.jsonl").write_text("".join(json.dumps(m) + "\n" for m in meta))
-    for f in out_dir.glob("results_B1_f5.jsonl"):
-        f.rename(f.with_suffix(".v1.jsonl"))
-    synthesize(meta, out_dir, only={"B1_f5"})
+    redo = [m for m in meta if fixed[m["speaker"]]]
+    print(f"F5 refix: {len(redo)} items from speakers {sorted(k for k, v in fixed.items() if v)}", flush=True)
+    rf = out_dir / "results_B1_f5.jsonl"
+    old = [json.loads(line) for line in open(rf)] if rf.exists() else []
+    if redo:
+        rf.rename(rf.with_suffix(".v1.jsonl"))
+        synthesize(redo, out_dir, only={"B1_f5"})
+        ids = {m["id"] for m in redo}
+        new_rows = [json.loads(line) for line in open(rf)] if rf.exists() else []
+        rf.write_text("".join(json.dumps(r) + "\n" for r in [*(r for r in old if r["id"] not in ids), *new_rows]))
     from stutter.evaluate import find_run_dir
 
     onnx_dir = Path("/tmp/fluency_onnx")
