@@ -1,0 +1,1 @@
+[{"name": "stage3", "cmd": ["-m", "fluency.stage3", "kaggle", "--out-dir", "{WORK}/outputs/stage3", "--run-dir", "{INPUT}/**/outputs/r3_wavlm_s42"]}]
