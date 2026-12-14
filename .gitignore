@@ -64,3 +64,7 @@ models/
 # Phase 3 local environments and third-party code (Stage 2)
 envs/
 third_party/
+
+# listening-test answers (raters incl. the author): never commit
+listening_test/answers.txt
+listening_test/*.csv

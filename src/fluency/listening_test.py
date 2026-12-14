@@ -148,7 +148,18 @@ def _boot(values, groups, n=2000, seed=0):
     return [float(values.mean()), *map(float, np.percentile(means, [2.5, 97.5]))]
 
 
-def score(rows, out=None):
+def score(rows, out=None, author=None):
+    """Score all raters; if `author` is given, flag it and add a sensitivity result without that rater."""
+    res = _score(rows)
+    if author:
+        res["includes_author"] = any(r["rater"] == author for r in rows)
+        res["author_excluded"] = _score([r for r in rows if r["rater"] != author])
+    if out:
+        Path(out).write_text(json.dumps(res, indent=1))
+    return res
+
+
+def _score(rows):
     key = json.loads(KEY.read_text())["key"]
     raters = sorted({r["rater"] for r in rows})
     complete = [rt for rt in raters if sum(r["rater"] == rt for r in rows) == 14]
@@ -173,8 +184,6 @@ def score(rows, out=None):
             grp.append(r["rater"])
         if vals:
             res["cmos"][f"{other}_vs_A"] = {"n": len(vals), "cmos": _boot(vals, grp)}
-    if out:
-        Path(out).write_text(json.dumps(res, indent=1))
     return res
 
 
@@ -187,11 +196,12 @@ def main():
     ap.add_argument("--txt", action="append", default=[])
     ap.add_argument("--results", default="results/phase3_listening.json")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("--author", help="rater id of the author: kept in the main numbers, excluded in a sensitivity line")
     a = ap.parse_args()
     if a.action == "build":
         build(a.raw, a.out, a.force)
     else:
-        print(json.dumps(score(read_rows(a.csv, a.txt), a.results), indent=1))
+        print(json.dumps(score(read_rows(a.csv, a.txt), a.results, a.author), indent=1))
 
 
 if __name__ == "__main__":
