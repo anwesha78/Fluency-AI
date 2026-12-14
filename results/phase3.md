@@ -222,6 +222,22 @@ The same three systems were run on the author's own recordings, on a Mac CPU and
 
 Under the project's privacy rule, these recordings never leave the machine (no Kaggle, no Groq). The audio, its transcripts and the per-item scores are not in this repository.
 
+**Author's own voice, 10 scripted sentences** (one speaker, Mac CPU; 95% CIs bootstrapped over sentences; summary numbers only). The automatically picked reference was 9.7 s at 34.7 dB SNR, and the input was corrected by the rules (no LLM).
+
+| Row | Speaker sim. ↑ | UTMOS ↑ | WER vs intended ↓ | Disfluent share ↓ | F0 RMSE (cents) ↓ | Rate ratio | RTF (Mac CPU) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Ceiling (reference vs real fluent) | 0.664 [0.639, 0.688] | | | | | | |
+| Stuttered input | — | 2.64 [2.34, 2.94] | 15.7% | 83% | 335 | 0.47 | |
+| Real fluent speech | — | 3.73 [3.61, 3.84] | 0% | 6% | — | 1.00 | |
+| A: Kokoro + Seed-VC | 0.450 [0.423, 0.479] | 4.24 [4.17, 4.30] | 2.5% [0, 7.5] | 0% | **290** | 1.25 | 10.1 |
+| B1: F5-TTS | **0.546** [0.518, 0.574] | **4.31** [4.29, 4.34] | 0% | 0% | 382 | 1.22 | 10.3 |
+| B2: XTTS-v2 | 0.336 [0.321, 0.352] | 4.26 [4.17, 4.33] | 0% | 0% | 564 | **1.03** | **1.9** |
+
+- **Text correction worked on real speech.** All 10 rules-corrected sentences matched the intended text, after the ellipsis fix (failure mode 4 below). Before that fix it was 9 of 10.
+- **The ranking matches the public set.** F5-TTS is most similar (+0.097 [+0.045, +0.146] over A), and XTTS-v2 is least similar but keeps the real speaking rate. However, every system reaches a smaller share of the ceiling here than on LibriStutter (F5 79% vs 93%). Cloning a non-audiobook voice from 10 s is harder.
+- **The clones are faster and lower-pitched than the real speech.** Kokoro and F5 speak about 22–25% faster than the author's fluent reading. F5 lowers pitch by about 3 semitones and A by about 1.8.
+- **On a laptop CPU only XTTS-v2 is usable interactively** (RTF 1.9). Seed-VC and F5 are about 10× real time.
+
 ### What this means (decisions to defend)
 
 **1. There is no single winner. The choice depends on the use.**
