@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice listening test</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #fafaf8; --fg: #1d1d1b; --muted: #6b6b66; --line: #deddd6; --card: #ffffff;
+    --accent: #2f5d8a; --accent-fg: #ffffff; --ok: #2e7d4f; --sel: #e8eef5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --fg: #ecebe6; --muted: #a09f98; --line: #35342f; --card: #1f1f1d;
+            --accent: #7fa8d1; --accent-fg: #10151b; --ok: #6cc08f; --sel: #24303c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 18px 48px; }
+  h1 { font-size: 1.45rem; margin: 8px 0 12px; }
+  h2 { font-size: 1.1rem; margin: 22px 0 8px; }
+  p, li { color: var(--fg); }
+  .muted { color: var(--muted); font-size: .92rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
+  .progress { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 4px 0 6px; }
+  .progress > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+  button { font: inherit; border-radius: 12px; border: 1px solid var(--line); background: var(--card);
+           color: var(--fg); padding: 12px 16px; min-height: 48px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); width: 100%; font-weight: 600; }
+  button:disabled { opacity: .45; cursor: default; }
+  .play { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; margin: 6px 0; }
+  .play .icon { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-fg);
+                display: grid; place-items: center; font-size: 13px; flex: none; }
+  .play.done .tick { color: var(--ok); margin-left: auto; }
+  .scale { display: grid; gap: 6px; margin: 8px 0 4px; }
+  .scale.five { grid-template-columns: repeat(5, 1fr); }
+  .scale.seven { grid-template-columns: repeat(7, 1fr); }
+  .scale button { padding: 10px 0; min-height: 46px; font-weight: 600; }
+  .scale button.on { background: var(--sel); border-color: var(--accent); color: var(--fg); outline: 2px solid var(--accent); }
+  .ends { display: flex; justify-content: space-between; font-size: .8rem; color: var(--muted); gap: 8px; }
+  .ends span:last-child { text-align: right; }
+  .q { font-weight: 600; margin-top: 16px; }
+  label.opt { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
+  input[type=radio] { width: 20px; height: 20px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .status { padding: 10px 12px; border-radius: 10px; background: var(--sel); margin: 12px 0; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">Loading…</p></main>
+<script src="config.js"></script>
+<script>
+"use strict";
+const CFG = window.LT_CONFIG || {};
+const STORE = "fluency-listening-v1";
+const N_MOS = 8, N_CMOS = 6, TOTAL = N_MOS + N_CMOS;
+const FIELDS = ["rater","group","started","task","trial","sentence","clip","ref","left","right",
+                "naturalness","similarity","cmos_right","plays","ms","headphones","english","device"];
+const app = document.getElementById("app");
+let design = null, S = null, player = new Audio(), playingBtn = null;
+
+function save() { localStorage.setItem(STORE, JSON.stringify(S)); }
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat()) e.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return e;
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function progress() {
+  const done = S.answers.length;
+  return el("div", {}, el("div", { class: "progress" }, Object.assign(el("div"), { style: `width:${100 * done / TOTAL}%` })),
+    el("div", { class: "muted" }, `${done} of ${TOTAL} done`));
+}
+
+function stopAudio() { player.pause(); if (playingBtn) playingBtn.querySelector(".icon").textContent = "▶"; playingBtn = null; }
+function playButton(label, file, onEnded) {
+  const b = el("button", { class: "play" }, el("span", { class: "icon" }, "▶"), el("span", {}, label), el("span", { class: "tick" }, ""));
+  b.plays = 0;
+  b.addEventListener("click", () => {
+    if (playingBtn === b && !player.paused) { stopAudio(); return; }
+    stopAudio();
+    player = new Audio(`audio/${file}.mp3`);
+    playingBtn = b; b.plays++;
+    b.querySelector(".icon").textContent = "❚❚";
+    player.addEventListener("ended", () => {
+      b.querySelector(".icon").textContent = "▶"; playingBtn = null;
+      b.classList.add("done"); b.querySelector(".tick").textContent = "✓ played"; onEnded && onEnded();
+    });
+    player.play().catch(() => { b.querySelector(".icon").textContent = "▶"; playingBtn = null; });
+  });
+  return b;
+}
+function scale(n, start, onPick) {
+  const box = el("div", { class: `scale ${n === 5 ? "five" : "seven"}` });
+  for (let i = 0; i < n; i++) {
+    const v = start + i;
+    const b = el("button", { "aria-label": String(v) }, n === 7 && v > 0 ? `+${v}` : String(v));
+    b.addEventListener("click", () => { box.querySelectorAll("button").forEach(x => x.classList.remove("on")); b.classList.add("on"); onPick(v); });
+    box.append(b);
+  }
+  return box;
+}
+function preload(files) { files.forEach(f => { const a = new Audio(); a.preload = "auto"; a.src = `audio/${f}.mp3`; }); }
+
+// ------------------------------------------------------------------ screens
+function intro() {
+  const info = { headphones: null, english: null };
+  const go = el("button", { class: "primary", disabled: true }, "Start");
+  const check = () => { go.disabled = !(info.headphones && info.english); };
+  const radio = (name, opts) => el("div", {}, ...opts.map(([v, t]) =>
+    el("label", { class: "opt" }, el("input", { type: "radio", name, onchange: () => { info[name] = v; check(); } }), t)));
+  go.addEventListener("click", () => start(info));
+  app.replaceChildren(
+    el("h1", {}, "How natural do these voices sound?"),
+    el("p", {}, "You'll hear short clips of people reading English sentences. Some are real recordings and some are computer-generated copies of a person's voice. Please rate what you hear; there are no right answers."),
+    el("div", { class: "card" },
+      el("div", {}, "⏱  About 7 minutes · 14 short questions"),
+      el("div", {}, "🎧  Headphones or earphones, in a quiet place, if you can"),
+      el("div", {}, "🔊  Set a comfortable volume before you start")),
+    el("p", { class: "muted" }, "Anonymous: we store only your ratings, your two answers below, whether you used a phone or a computer, and how long each question took. No name, email or recording of you. It's part of a student research project on stutter correction; the clips come from LibriSpeech, a public audiobook dataset (CC BY 4.0), and from voices generated from it."),
+    el("div", { class: "q" }, "What are you listening with?"),
+    radio("headphones", [["headphones", "Headphones / earphones"], ["speakers", "Phone or laptop speakers"]]),
+    el("div", { class: "q" }, "Your English:"),
+    radio("english", [["native", "Native speaker"], ["fluent", "Fluent, not native"], ["other", "Less fluent"]]),
+    el("div", { style: "margin-top:20px" }, go));
+}
+
+function start(info) {
+  const group = Math.floor(Math.random() * design.groups.length);
+  const g = design.groups[group];
+  S = { rater: "r" + Math.random().toString(36).slice(2, 10), group, started: new Date().toISOString(), info,
+        mos: shuffle(g.mos.map((t, i) => ({ ...t, trial: i }))),
+        cmos: shuffle(g.cmos.map((t, i) => ({ ...t, trial: i, swap: Math.random() < 0.5 }))),
+        answers: [], submitted: false };
+  save(); next();
+}
+
+function next() {
+  stopAudio();
+  window.scrollTo(0, 0);
+  const k = S.answers.length;
+  if (k < N_MOS) return mosTrial(S.mos[k], k);
+  if (k === N_MOS && !S.cmosIntro) return cmosIntro();
+  if (k < TOTAL) return cmosTrial(S.cmos[k - N_MOS], k);
+  return finish();
+}
+
+function mosTrial(t, k) {
+  const t0 = Date.now();
+  let nat = null, sim = null, heard = false, refStarted = false;
+  const ok = el("button", { class: "primary", disabled: true }, k === N_MOS - 1 ? "Next part" : "Next");
+  const check = () => { ok.disabled = !(heard && refStarted && nat && sim); };
+  const ref = playButton("Reference: this person's real voice", t.ref, null);
+  ref.addEventListener("click", () => { refStarted = true; check(); });
+  const clip = playButton("Clip to rate", t.clip, () => { heard = true; check(); });
+  ok.addEventListener("click", () => {
+    S.answers.push({ task: "mos", trial: t.trial, sentence: t.sentence, clip: t.clip, ref: t.ref, naturalness: nat,
+                     similarity: sim, plays: `${ref.plays}/${clip.plays}`, ms: Date.now() - t0 });
+    save(); next();
+  });
+  const nxt = S.mos[k + 1] || S.cmos[0];
+  if (nxt) preload(nxt.clip ? [nxt.clip, nxt.ref] : [nxt.a, nxt.b]);
+  app.replaceChildren(progress(),
+    el("h2", {}, `Part 1 · Clip ${k + 1} of ${N_MOS}`),
+    el("p", { class: "muted" }, "Play the reference, then the clip (to the end). You can replay both."),
+    el("div", { class: "card" }, ref, clip),
+    el("div", { class: "q" }, "How natural does the clip sound?"),
+    scale(5, 1, v => { nat = v; check(); }),
+    el("div", { class: "ends" }, el("span", {}, "1 · Very unnatural, clearly a machine"), el("span", {}, "5 · Completely natural human speech")),
+    el("div", { class: "q" }, "Is it the same person as the reference?"),
+    scale(5, 1, v => { sim = v; check(); }),
+    el("div", { class: "ends" }, el("span", {}, "1 · Definitely a different person"), el("span", {}, "5 · Definitely the same person")),
+    el("p", { class: "muted" }, "Judge the voice, not the words: the sentence is different from the reference."),
+    el("div", { style: "margin-top:18px" }, ok));
+}
+
+function cmosIntro() {
+  const go = el("button", { class: "primary" }, "Continue");
+  go.addEventListener("click", () => { S.cmosIntro = true; save(); next(); });
+  app.replaceChildren(progress(),
+    el("h2", {}, "Part 2 · Which sounds more natural?"),
+    el("p", {}, "Now you'll hear two versions of the same sentence, X and Y. Play both, then choose which one sounds more natural and human, and by how much. Pick 0 if you can't tell them apart."),
+    el("div", { style: "margin-top:18px" }, go));
+}
+
+function cmosTrial(t, k) {
+  const t0 = Date.now();
+  const [left, right] = t.swap ? [t.b, t.a] : [t.a, t.b];
+  let v = null, hl = false, hr = false;
+  const ok = el("button", { class: "primary", disabled: true }, k === TOTAL - 1 ? "Finish" : "Next");
+  const check = () => { ok.disabled = !(hl && hr && v !== null); };
+  const bl = playButton("Version X", left, () => { hl = true; check(); });
+  const br = playButton("Version Y", right, () => { hr = true; check(); });
+  ok.addEventListener("click", () => {
+    S.answers.push({ task: "cmos", trial: t.trial, sentence: t.sentence, left, right, cmos_right: v,
+                     plays: `${bl.plays}/${br.plays}`, ms: Date.now() - t0 });
+    save(); next();
+  });
+  const nxt = S.cmos[k - N_MOS + 1];
+  if (nxt) preload([nxt.a, nxt.b]);
+  app.replaceChildren(progress(),
+    el("h2", {}, `Part 2 · Pair ${k - N_MOS + 1} of ${N_CMOS}`),
+    el("div", { class: "card" }, bl, br),
+    el("div", { class: "q" }, "Which sounds more natural?"),
+    scale(7, -3, x => { v = x; check(); }),
+    el("div", { class: "ends" }, el("span", {}, "−3 · X much better"), el("span", {}, "0 · Same"), el("span", {}, "Y much better · +3")),
+    el("div", { style: "margin-top:18px" }, ok));
+}
+
+// ------------------------------------------------------------------ results
+function csvRows() {
+  const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ? "mobile" : "desktop";
+  return S.answers.map(a => ({ rater: S.rater, group: S.group, started: S.started, ...a,
+    headphones: S.info.headphones, english: S.info.english, device }));
+}
+function toCsv(rows) {
+  return [FIELDS.join(","), ...rows.map(r => FIELDS.map(f => String(r[f] ?? "").replace(/[,\n\r]/g, " ")).join(","))].join("\n");
+}
+async function submit(rows) {
+  if (!CFG.sheetUrl) return false;
+  try {
+    await fetch(CFG.sheetUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" },
+                                body: JSON.stringify({ rows, fields: FIELDS }) });
+    return true;
+  } catch (e) { return false; }
+}
+
+async function finish() {
+  const rows = csvRows();
+  const text = "FLUENCY-LISTENING v1\n" + toCsv(rows);
+  const status = el("div", { class: "status" }, CFG.sheetUrl ? "Sending your answers…" : "");
+  const shareBtn = el("button", { class: "primary" }, "Send my answers");
+  const copyBtn = el("button", {}, "Copy answers");
+  const dlBtn = el("button", {}, "Download file");
+  const manual = el("div", { class: CFG.sheetUrl ? "hidden" : "" },
+    el("p", {}, `Please send your answers to ${CFG.organiser || "the person who sent you this link"}: tap the button and choose your chat or email app.`),
+    shareBtn, el("div", { class: "row", style: "margin-top:10px" }, copyBtn, dlBtn));
+  shareBtn.addEventListener("click", async () => {
+    if (navigator.share) { try { await navigator.share({ title: "Listening test answers", text }); return; } catch (e) {} }
+    copyBtn.click();
+  });
+  copyBtn.addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(text); copyBtn.textContent = "Copied ✓ — paste it in a message"; }
+    catch (e) { copyBtn.textContent = "Copy failed: use Download"; }
+  });
+  dlBtn.addEventListener("click", () => {
+    const a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "text/csv" })), download: `listening-${S.rater}.csv` });
+    document.body.append(a); a.click(); a.remove();
+  });
+  app.replaceChildren(el("h1", {}, "Thank you!"), el("p", {}, "That's everything."), status, manual,
+    el("p", { class: "muted", style: "margin-top:24px" }, `Your anonymous code: ${S.rater}`));
+  if (CFG.sheetUrl) {
+    const sent = S.submitted || await submit(rows);
+    if (sent) { S.submitted = true; save(); status.textContent = "✓ Your answers have been sent. You can close this page."; }
+    else { status.textContent = "Couldn't send automatically. Please use the button below instead."; manual.classList.remove("hidden"); }
+  }
+}
+
+// ------------------------------------------------------------------ boot
+fetch("design.json").then(r => r.json()).then(d => {
+  design = d;
+  try { S = JSON.parse(localStorage.getItem(STORE)); } catch (e) { S = null; }
+  if (S && S.answers && new URLSearchParams(location.search).has("restart")) S = null;
+  if (S && S.answers) next(); else intro();
+}).catch(() => { app.replaceChildren(el("p", {}, "Couldn't load the test. Please check your connection and reload.")); });
+</script>
+</body>
+</html>
