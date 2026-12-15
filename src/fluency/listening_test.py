@@ -139,6 +139,77 @@ def read_rows(csv_paths=(), txt_paths=()):
     return out
 
 
+ANSWERS = ROOT / "listening_test" / "answers"  # git-ignored: one file per rater, never committed
+MARKER = "FLUENCY-LISTENING v1"
+# A record starts with the rater id, the group and the ISO start time. Anchoring on that lets us
+# parse comma, tab and email-flattened (all on one line) messages the same way.
+_REC = re.compile(r"(?<![A-Za-z0-9])(r[a-z0-9]{1,12})([,\t])(\d+)\2(\d{4}-\d\d-\d\dT[\d:.]+Z)")
+
+
+def parse_paste(text):
+    """{rater: [row dicts]} from pasted messages; repeated blocks for a rater are merged by (task, trial)."""
+    found, notes = {}, []
+    for block in text.split(MARKER)[1:]:
+        ms = list(_REC.finditer(block))
+        for i, m in enumerate(ms):
+            chunk = block[m.start(): ms[i + 1].start() if i + 1 < len(ms) else len(block)].strip()
+            vals = [v.strip() for v in chunk.split(m.group(2))]
+            if len(vals) < len(FIELDS) or any(vals[len(FIELDS):]):
+                notes.append(f"skipped malformed record: {chunk[:60]}...")
+                continue
+            row = dict(zip(FIELDS, vals[:len(FIELDS)]))
+            if row["task"] not in ("mos", "cmos"):
+                notes.append(f"skipped record with task {row['task']!r}")
+                continue
+            rows = found.setdefault(row["rater"], {})
+            k = (row["task"], row["trial"])
+            if k in rows and rows[k] != row:
+                notes.append(f"{row['rater']}: conflicting copies of {k}; kept the first")
+            rows.setdefault(k, row)
+    return {r: list(v.values()) for r, v in found.items()}, notes
+
+
+def ingest(paths, answers=ANSWERS):
+    answers = Path(answers)
+    answers.mkdir(parents=True, exist_ok=True)
+    report = {"saved": [], "skipped_existing": [], "incomplete": [], "notes": []}
+    for p in paths:
+        sessions, notes = parse_paste(Path(p).read_text())
+        report["notes"] += notes
+        for rater, rows in sessions.items():
+            f = answers / f"{rater}.txt"
+            if f.exists():
+                report["skipped_existing"].append(rater)
+                continue
+            buf = io.StringIO()
+            w = csv.DictWriter(buf, FIELDS, lineterminator="\n")
+            w.writeheader()
+            w.writerows(sorted(rows, key=lambda r: (r["task"] != "mos", int(r["trial"]))))
+            f.write_text(MARKER + "\n" + buf.getvalue())
+            report["saved"].append(rater)
+            if len(rows) != 14:
+                report["incomplete"].append(f"{rater}: {len(rows)}/14 rows")
+    return report
+
+
+def screen(rows):
+    """Pre-registered screening (fixed 2026-12-15, before final results). Flags, never drops."""
+    key = json.loads(KEY.read_text())["key"]
+    flags = {}
+    for rt in sorted({r["rater"] for r in rows}):
+        mos = [r for r in rows if r["rater"] == rt and r["task"] == "mos"]
+        why = []
+        real = [float(r["naturalness"]) for r in mos if key[r["clip"]]["condition"] == "clean"]
+        if real and np.mean(real) < 3:
+            why.append(f"mean naturalness on real speech {np.mean(real):.1f} < 3")
+        for f in ("naturalness", "similarity"):
+            if len(mos) > 1 and len({r[f] for r in mos}) == 1:
+                why.append(f"same {f} on every MOS item")
+        if why:
+            flags[rt] = why
+    return flags
+
+
 def _boot(values, groups, n=2000, seed=0):
     values, groups = np.asarray(values, float), np.asarray(groups)
     u = np.unique(groups)
@@ -151,6 +222,9 @@ def _boot(values, groups, n=2000, seed=0):
 def score(rows, out=None, author=None):
     """Score all raters; if `author` is given, flag it and add a sensitivity result without that rater."""
     res = _score(rows)
+    res["flags"] = screen(rows)
+    if res["flags"]:
+        res["flagged_excluded"] = _score([r for r in rows if r["rater"] not in res["flags"]])
     if author:
         res["includes_author"] = any(r["rater"] == author for r in rows)
         res["author_excluded"] = _score([r for r in rows if r["rater"] != author])
@@ -189,19 +263,24 @@ def _score(rows):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["build", "score"])
+    ap.add_argument("action", choices=["build", "ingest", "score"])
     ap.add_argument("--raw", default="outputs/listening_raw")
     ap.add_argument("--out", default="outputs/listening_site")
     ap.add_argument("--csv", action="append", default=[])
     ap.add_argument("--txt", action="append", default=[])
     ap.add_argument("--results", default="results/phase3_listening.json")
     ap.add_argument("--force", action="store_true")
+    ap.add_argument("paths", nargs="*", help="ingest: pasted message files")
+    ap.add_argument("--answers-dir", default=str(ANSWERS))
     ap.add_argument("--author", help="rater id of the author: kept in the main numbers, excluded in a sensitivity line")
     a = ap.parse_args()
     if a.action == "build":
         build(a.raw, a.out, a.force)
+    elif a.action == "ingest":
+        print(json.dumps(ingest(a.paths, a.answers_dir), indent=1))
     else:
-        print(json.dumps(score(read_rows(a.csv, a.txt), a.results, a.author), indent=1))
+        txt = a.txt + sorted(str(p) for p in Path(a.answers_dir).glob("*.txt"))
+        print(json.dumps(score(read_rows(a.csv, txt), a.results, a.author), indent=1))
 
 
 if __name__ == "__main__":
