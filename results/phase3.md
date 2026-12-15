@@ -1,6 +1,6 @@
 # Phase 3: end-to-end stutter correction
 
-Status: Stages 1 (analysis and text correction) and 2 (corrected speech in the speaker's voice) are done. Stages 3–4 (full evaluation and demo) are not started.
+Status: Stages 1 (analysis and text correction) and 2 (corrected speech in the speaker's voice) are done. Stage 3 (evaluation) is done except the human listening test, which is running. Stage 4 (demo) is not started.
 
 ## Stage 1: pipeline and text correction
 
@@ -281,4 +281,162 @@ python -m fluency.my_voice normalise
 bash src/fluency/synth/setup_envs.sh
 python -m fluency.stage2 build --set my_voice --out-dir data/my_voice/stage2
 python -m fluency.stage2 score --out-dir data/my_voice/stage2 --device cpu
+```
+
+## Stage 3: evaluation
+
+Stage 3 adds the remaining automatic metrics, per-stage latency, a human listening test, and stress tests that look for where the system breaks. Public numbers come from one Kaggle T4 run (`fluency-p3-stage3`) on the same 66 LibriStutter test items as Stage 2. The author's voice again appears only as summary numbers.
+
+### More automatic metrics: DNSMOS and BERTScore
+
+- **DNSMOS** (Microsoft's non-intrusive model, via `torchmetrics`): SIG = speech quality, BAK = background noise (higher means cleaner), OVRL = overall, plus the P.808 score.
+- **BERTScore F1** (roberta-large, rescaled): compares the judge ASR's transcript with the intended text. Both sides go through the same Whisper text normaliser used for WER.
+
+**LibriStutter test speakers** (66 items, 33 speakers; 95% CIs over speakers)
+
+| Row | SIG ↑ | BAK ↑ | OVRL ↑ | P.808 ↑ | BERTScore F1 ↑ |
+|---|---:|---:|---:|---:|---:|
+| Stuttered input | 3.51 [3.34, 3.62] | 3.96 [3.77, 4.07] | 3.24 [3.08, 3.34] | 3.80 [3.75, 3.85] | 0.949 [0.931, 0.966] |
+| Real fluent speech | 3.56 [3.39, 3.66] | 4.00 [3.82, 4.10] | 3.30 [3.15, 3.39] | 3.96 [3.90, 4.01] | 0.970 [0.958, 0.981] |
+| Kokoro alone | 3.73 [3.72, 3.74] | 4.22 [4.21, 4.23] | 3.53 [3.51, 3.54] | 4.26 [4.24, 4.28] | 0.931 [0.911, 0.951] |
+| A: Kokoro + Seed-VC | 3.62 [3.53, 3.67] | 4.12 [4.06, 4.16] | 3.38 [3.29, 3.43] | 4.02 [3.98, 4.06] | 0.936 [0.919, 0.953] |
+| B1: F5-TTS | 3.66 [3.64, 3.69] | 4.15 [4.12, 4.18] | 3.42 [3.38, 3.46] | 4.01 [3.97, 4.05] | 0.924 [0.903, 0.945] |
+| B2: XTTS-v2 | 3.66 [3.64, 3.69] | 4.07 [4.02, 4.12] | 3.39 [3.34, 3.43] | 4.02 [3.98, 4.05] | 0.922 [0.900, 0.944] |
+
+**Author's own voice, 10 scripted sentences** (Mac, local only; 95% CIs over sentences; summary numbers only)
+
+| Row | SIG ↑ | BAK ↑ | OVRL ↑ | P.808 ↑ | BERTScore F1 ↑ |
+|---|---:|---:|---:|---:|---:|
+| Stuttered input | 3.40 | 3.89 | 3.05 | 3.52 | 0.927 |
+| Real fluent speech | 3.46 | 3.83 | 3.06 | 3.54 | 1.000 |
+| Kokoro alone | 3.61 | 4.20 | 3.40 | 4.02 | 1.000 |
+| A: Kokoro + Seed-VC | 3.45 | 3.99 | 3.12 | 3.80 | 0.983 |
+| B1: F5-TTS | 3.57 | 4.19 | 3.33 | 3.81 | 1.000 |
+| B2: XTTS-v2 | 3.48 | 4.02 | 3.17 | 3.53 | 1.000 |
+
+**What this adds**
+
+- **DNSMOS scores every system at or above real speech, and does not separate them.** The three systems' OVRL CIs overlap. Like UTMOS, DNSMOS rewards studio-clean synthetic audio (Kokoro alone is the "best"), so it can't measure similarity to the speaker. On the author's voice the clones are cleaner than the home recordings (BAK 4.0–4.2 vs 3.8), which is the point of re-synthesis.
+- **BERTScore follows WER and adds little.** The ranking is the same as WER (A ≥ F5 ≈ XTTS), with every system at 0.92–0.94. The stuttered input scores fairly high (0.949) because the judge ASR already drops many repetitions when it transcribes.
+
+### Latency per stage
+
+Medians per utterance, warm models (load time listed separately). RTF = processing time ÷ audio duration.
+- **T4:** 66 public items, median input 15.2 s.
+- **Mac:** the author's 10 sentences, median input 7.3 s. Only timings are reported here.
+- **Devices:** the detector (int8 ONNX) and the rules run on CPU on both machines. On the Mac, Kokoro and F5 used Apple's MPS GPU and everything else ran on CPU.
+
+| Stage | T4: median s | T4 RTF | Mac: median s | Mac RTF |
+|---|---:|---:|---:|---:|
+| VAD (Silero) | 0.15 | 0.01 | 0.02 | 0.00 |
+| ASR, verbatim decode (Whisper-small) | 2.27 | 0.15 | 1.78 | 0.25 |
+| ASR, plain decode | 2.17 | 0.14 | 1.55 | 0.21 |
+| Disfluency detector (CPU, int8 ONNX) | 6.05 | 0.36 | 0.97 | 0.13 |
+| Text rules | <0.01 | 0 | <0.01 | 0 |
+| **Analysis total** | **10.9** | **0.67** | **4.3** | **0.61** |
+| Kokoro TTS | 0.35 | 0.03 | 0.48 | 0.18 |
+| Seed-VC | 4.76 | 0.36 | 25.1 | 9.9 |
+| F5-TTS | 7.14 | 0.55 | 25.6 | 10.3 |
+| XTTS-v2 | 6.60 | 0.48 | 5.19 | 1.9 |
+| **End to end, A** (median / p90) | **16.4 / 21.2** | | **29.9 / 39.1** | |
+| **End to end, B1 F5** | **18.3 / 23.4** | | **30.3 / 39.4** | |
+| **End to end, B2 XTTS** | **17.9 / 22.6** | | **9.8 / 16.9** | |
+
+Model load times: on the T4, Kokoro 17 s, Seed-VC 53 s, F5 33 s and XTTS 33 s; on the Mac, 5–22 s. A server would load each model once.
+
+- **Analysis is not the bottleneck on a GPU, but the detector is.** On Kaggle the detector is the slowest analysis step (6 s). It runs on Kaggle's 2-vCPU CPU, while the Mac CPU runs it in 1 s. Moving it to the GPU, or reusing Whisper's encoder features, is the obvious fix.
+- **No system is real-time end to end.** About 16–18 s of processing for a 15 s utterance on a T4 suits "record, then listen back", not live conversation. On a laptop, only XTTS-v2 is practical.
+
+### Human listening test (design; results pending)
+
+The automatic metrics can't say whether a clone *sounds like the person*, so 8–10 volunteer raters score clips on their own phones or laptops.
+
+- **Clips:** only public LibriStutter/LibriSpeech material, never the author's voice. There are 8 sentences from 8 different test speakers, chosen at random (seed 2026) among clips of 13 s or less. Each sentence has 4 versions: real fluent speech, A, B1 and B2.
+- **MOS block (8 trials):** each trial plays a 6 s real reference of the speaker, then one clip. The rater scores naturalness 1–5 and similarity to the reference 1–5. A 4-group Latin square gives each rater every sentence once and every condition twice. No rater hears the same sentence twice, so they can't compare versions directly.
+- **CMOS block (6 pairs):** A vs B1 ×3 and A vs B2 ×3, on a −3..+3 scale for "which sounds more natural and more like the reference". Sides are randomised per rater.
+- **Removing tell-tale cues:** clip names are random, everything is resampled to 16 kHz so the synthetic clips' extra bandwidth doesn't give them away, and loudness is normalised to −23 LUFS. Playback must reach the end before the rater can continue. A session takes about 7–9 minutes.
+- **Hosting and collection:** a static page on GitHub Pages. Answers go to a Google Sheet through an Apps Script endpoint, or the rater sends them as a message. `python -m fluency.listening_test score` bootstraps CIs over raters.
+- **Reporting rule:** the author also took the test. Main numbers will include all raters and say so, with a sensitivity line excluding the author.
+
+### Where it fails (stress tests)
+
+These are the honest limits. Every condition below is a controlled change to the 66 public test items (33 speakers; 95% CIs over speakers). WER is against the intended text. For the full numbers, see `results/phase3_stage3_stress.json`.
+
+**1. Babble noise: fine to 10 dB SNR, collapses at 0 dB.** Speech from 5 other LibriSpeech talkers was mixed into the stuttered input.
+
+| Babble SNR | WER, Whisper alone | WER, + rules | Detector false alarms on fluent speech |
+|---|---:|---:|---:|
+| none | 6.7% [4.9, 8.5] | 5.6% [4.0, 7.4] | 0.7% |
+| 20 dB | 8.0% | 6.3% | 0.8% |
+| 10 dB | 11.4% | 10.4% [6.1, 16.8] | 0.7% |
+| 5 dB | 23.5% | 22.4% [15.1, 32.1] | 0.2% |
+| 0 dB | 89.9% | 82.6% [63.2, 107] | 0.2% |
+
+- At 0 dB Whisper transcribes the *other* talkers: insertions alone reach 26–33% of words, and some items exceed 300% WER. The corrected text is then wrong, and the clone fluently says the wrong sentence. That is worse than the input.
+- **The detector does not invent stutters in noise.** Its false-alarm rate on fluent speech stays at or below 0.8%. Instead it under-reacts: the 0 dB rate is *lower* than the clean one.
+- **A noisy reference hurts similarity, not intelligibility.** This test mixes babble into the reference used for cloning (33 items, one per speaker, compared with the same items' normal reference).
+
+| Reference | A: similarity | A: WER | F5: similarity | F5: WER |
+|---|---:|---:|---:|---:|
+| Normal (~10 s, clean) | 0.680 | 6.5% | 0.731 | 6.5% |
+| Babble at 10 dB | 0.564 | 6.8% | 0.598 | 7.6% |
+| Babble at 0 dB | 0.381 | 6.7% | 0.326 | 9.0% |
+
+  F5 loses its similarity lead at 0 dB (0.326 vs 0.381), and its UTMOS also drops (3.76 → 3.40–3.48). Its output stays clean (DNSMOS BAK about 4.1), so what degrades is the voice, not the noise level. Seed-VC degrades more gently. The reference picker's SNR filter (Stage 2) exists for this reason, and it can only choose among what the user has recorded.
+
+**2. Very short audio: a short reference still works, but a short recording pool often has no usable reference.**
+
+| Reference length | A: similarity | F5: similarity | F5: UTMOS | WER (A / F5) |
+|---|---:|---:|---:|---:|
+| Normal (~10 s) | 0.680 | 0.731 | 3.76 | 6.5% / 6.5% |
+| 5 s | 0.651 | 0.704 | 3.64 | 6.8% / 7.1% |
+| 3 s | 0.614 | 0.643 | 3.56 | 6.7% / 7.9% |
+| 1.5 s | 0.544 | 0.535 | 3.55 | 6.8% / 7.5% |
+
+| Fluent audio available | Speakers with a usable reference |
+|---|---:|
+| 20 s | 32 / 33 |
+| 10 s | 25 / 33 (median reference 5.1 s) |
+| 5 s | 14 / 33 |
+
+- Neither system broke on a 1.5 s reference (0 failed generations), but similarity drops by a fifth to a quarter. F5's advantage over A shrinks at 3 s and is gone at 1.5 s.
+- The bigger practical problem is the **reference picker**. It needs a fluent, voiced stretch above its SNR bar. With 5 s of audio it finds none for 19 of 33 speakers, and the pipeline then has no voice to clone. A user who stutters heavily may produce very little fluent audio, which is the case this tool is for.
+- **Not tested: short *inputs*.** The shortest public test utterance is 8.7 s, so there is no measurement here for one- or two-word inputs. Whisper is known to hallucinate on very short clips, so this needs its own test before any real use.
+
+**3. Heavy blocks (silent): the detector misses them, and Whisper fills the gap.** Two silent blocks (room tone from the same recording) were inserted at word boundaries.
+
+| Block length | WER, Whisper alone | WER, + rules | Insertions (Whisper alone) | Share of block frames flagged |
+|---|---:|---:|---:|---:|
+| none | 6.7% | 5.6% | 3.3% | — |
+| 1 s | 14.9% [7.3, 26.5] | 12.5% [5.8, 22.2] | 8.5% | 30% [21, 39] |
+| 2 s | 20.2% [10.3, 37.7] | 11.3% [8.4, 14.5] | 12.8% | 27% [17, 36] |
+| 4 s | 20.5% [10.6, 37.9] | 11.6% [8.7, 14.8] | 12.9% | 30% [21, 40] |
+
+- **The detector flags only about 30% of block frames.** It was trained on SEP-28k, where a "block" is an audible struggle, not pure silence. A silent block looks to it like a pause. The disfluent-share metric therefore *under-reports* blocks, and the "about 1% disfluent" result from Stage 2 says nothing about them.
+- **Whisper hallucinates during long silences.** Insertions rise from 3% to 13%. From 2 s upward the rules recover about half of the damage (20% → 11–12%). At 1 s they help little. At 2 s and above the VAD also splits the utterance into about 3 segments (about 1 at 1 s). That points to segment-edge repetitions the rules can catch, but it was not verified item by item.
+- Re-synthesis removes the silence itself (the clone never sees the input audio), but any hallucinated words go into the clone.
+
+**4. Our own evaluation bug, found and fixed.** The first BERTScore run compared raw transcripts with the uppercase, unpunctuated intended text. Kokoro's and F5's punctuated transcripts then scored 0.79–0.81 even at about 6% WER, so the metric measured punctuation rather than meaning. Both sides are now normalised and the scores were recomputed from the stored transcripts (`python -m fluency.stage3 rescore-bert`).
+
+### Caveats
+
+- **Synthetic stress conditions.** Babble is mixed LibriSpeech speech, and blocks are inserted room tone. Real blocks carry tension sounds and real noise is not babble, so these results bracket the problem rather than measure it.
+- **Clone stress tests use one item per speaker (33), not 66.** The "Normal" rows above are recomputed on those same 33 items, so the rows compare like with like.
+- **Different hardware and inputs for the latency columns.** The Mac and T4 numbers come from different inputs (7 s vs 15 s medians). RTF is the comparable number.
+- **Listening-test results will come from a small group of friends**, 8–10 people who are not expert listeners. They will be reported with CIs over raters and with the author's own ratings marked.
+
+### Reproduce
+
+```bash
+python kaggle/launch.py push --kernel fluency-p3-stage3 --jobs kaggle/jobs/p3_stage3.json --no-data \
+  --extra-source fluency-p3-stage2c --extra-source fluency-p1-round3 --extra-source fluency-p3-gold \
+  --dataset danimarch/libristutter-unchanged --dataset victorling/librispeech-clean \
+  --dataset raynardj/librispeech-transcript --pip silero-vad --pip onnxruntime --pip onnx \
+  --pip speechbrain --pip jiwer --pip torchmetrics --pip bert-score
+python -m fluency.stage3 rescore-bert --stage2-dir outputs/kaggle/fluency-p3-stage2c/outputs/stage2 \
+  --out outputs/kaggle/fluency-p3-stage3/outputs/stage3/stage3_auto_public.json
+python -m fluency.stage3 latency --t4 outputs/kaggle/fluency-p3-stage2c/outputs/stage2 \
+  --cpu data/my_voice/stage2 --out results/phase3_latency.json
+python -m fluency.listening_test build      # once; keeps the answer key private until the test closes
+python -m fluency.listening_test score --txt listening_test/answers.txt --author <rater id>
 ```

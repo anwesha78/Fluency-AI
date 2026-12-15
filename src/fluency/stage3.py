@@ -68,8 +68,35 @@ class Extra:
             from bert_score import BERTScorer
 
             self._bs = BERTScorer(lang="en", rescale_with_baseline=True, device=self.device)
-        _, _, f = self._bs.score([c.lower() or "<empty>" for c in cands], [r.lower() for r in refs])
+        # Normalise both sides (case, punctuation, numbers) like WER does; otherwise the score
+        # mostly measures whether the ASR output happened to be punctuated.
+        from fluency.eval_text import normaliser
+
+        n = normaliser()
+        clean = lambda t: " ".join(n(t).split())
+        _, _, f = self._bs.score([clean(c) or "<empty>" for c in cands], [clean(r) for r in refs])
         return f.tolist()
+
+
+def rescore_bert(stage2_dir, auto_json, device=None):
+    """Recompute BERTScore (normalised) from the stored transcripts; keep the DNSMOS numbers."""
+    stage2_dir, auto_json = Path(stage2_dir), Path(auto_json)
+    meta = {m["id"]: m for m in _jsonl(stage2_dir / "meta.jsonl")}
+    summary = json.loads(auto_json.read_text())
+    items_p = auto_json.with_suffix(".items.jsonl")
+    items = _jsonl(items_p)
+    asr = {(r["id"], r["system"]): r.get("asr", "") for r in _jsonl(stage2_dir / "scores.jsonl")}
+    f = Extra(device).bertscore([asr[(r["id"], r["system"])] for r in items],
+                                [meta[r["id"]]["intended"] for r in items])
+    for r, v in zip(items, f):
+        r["bertscore_f1_raw"], r["bertscore_f1"] = r.get("bertscore_f1"), v
+    grp = "speaker" if summary["ci_unit"] == "speaker" else "id"
+    for s in summary["systems"]:
+        summary["systems"][s]["bertscore_f1"] = _summ([r for r in items if r["system"] == s], "bertscore_f1", grp)
+    summary["bertscore_note"] = "normalised text (Whisper English normaliser) on both sides, roberta-large, rescaled"
+    auto_json.write_text(json.dumps(summary, indent=1))
+    items_p.write_text("".join(json.dumps(r) + "\n" for r in items))
+    return summary
 
 
 def auto(stage2_dir, out, device=None):
@@ -391,7 +418,7 @@ def kaggle(out_dir, run_dir):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["kaggle", "auto", "latency", "summarise"])
+    ap.add_argument("action", choices=["kaggle", "auto", "rescore-bert", "latency", "summarise"])
     ap.add_argument("--out-dir", default="outputs/stage3")
     ap.add_argument("--run-dir")
     ap.add_argument("--stage2-dir")
@@ -406,6 +433,8 @@ def main():
         kaggle(a.out_dir, str(find_run_dir(a.run_dir)))
     elif a.action == "auto":
         print(json.dumps(auto(a.stage2_dir, a.out, a.device), indent=1))
+    elif a.action == "rescore-bert":
+        print(json.dumps(rescore_bert(a.stage2_dir, a.out, a.device), indent=1))
     elif a.action == "latency":
         print(json.dumps(latency(a.t4, a.cpu, a.out), indent=1))
     else:
