@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Fluency AI design tokens.
+   One accent ("ember"), warm paper light mode, ink dark mode.
+   Stutter-type colours are always paired with a text label / underline style, never colour alone. */
+:root {
+  --bg: #fbfaf7;
+  --surface: #ffffff;
+  --surface-2: #f3f1ec;
+  --line: #e4e1da;
+  --fg: #12141a;
+  --muted: #545b6b;
+  --accent: #c2410c;        /* text/buttons on light: 5.2:1 on --bg */
+  --accent-soft: #fde4d6;
+  --on-accent: #ffffff;
+  --rep: #a16207;           /* repetition   */
+  --pro: #0369a1;           /* prolongation */
+  --blk: #6d28d9;           /* block        */
+  --int: #be185d;           /* interjection */
+}
+
+.dark {
+  --bg: #0b0d12;
+  --surface: #12151c;
+  --surface-2: #181c25;
+  --line: #262b37;
+  --fg: #eceef3;
+  --muted: #9aa3b5;
+  --accent: #ff7a45;        /* 7.4:1 on --bg */
+  --accent-soft: #2a1710;
+  --on-accent: #0b0d12;
+  --rep: #fbbf24;
+  --pro: #38bdf8;
+  --blk: #a78bfa;
+  --int: #f472b6;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-rep: var(--rep);
+  --color-pro: var(--pro);
+  --color-blk: var(--blk);
+  --color-int: var(--int);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+}
+
+html {
+  scroll-behavior: smooth;
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
