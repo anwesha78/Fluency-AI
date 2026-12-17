@@ -1,80 +1,87 @@
-"use client";
+import data from "@/content/results.json";
+import { Reveal } from "./ui";
+import { HairStrokes } from "./waves";
 
-import { motion, useReducedMotion } from "framer-motion";
-import { MorphWave } from "./MorphWave";
+const d = data;
+const input = d.stage2.input.disfluent_share[0];
+const f5 = d.stage2.B1_f5.disfluent_share[0];
+
+const STATS = [
+  {
+    value: `${d.reduction_pct}%`,
+    label: "less stuttered speech",
+    note: `Share of speech flagged as stuttered: ${input}% → ${f5}%, on ${d.n_speakers} unseen speakers`,
+  },
+  {
+    value: d.stage2.B1_f5.secs_clean[0].toFixed(3),
+    label: "voice match to the real speaker",
+    note: `Speaker similarity; a real recording of the same speaker scores ${d.ceiling.toFixed(3)}`,
+  },
+  {
+    value: `${d.stage1.llm[0]}%`,
+    label: "word error rate",
+    note: `Corrected transcript, vs ${d.stage1.whisper[0]}% with Whisper alone`,
+  },
+];
 
 export function Hero() {
-  const reduce = useReducedMotion();
-  const rise = (d: number) =>
-    reduce ? {} : { initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.6, delay: d } };
-
   return (
-    <section id="top" className="relative overflow-hidden">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-40 mx-auto h-[520px] max-w-4xl rounded-full bg-accent/15 blur-3xl"
-      />
-      <div className="relative mx-auto grid max-w-6xl gap-14 px-5 pb-16 pt-12 sm:pb-20 sm:pt-24 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-16 lg:pb-28">
-        <div>
-          <motion.p {...rise(0)} className="mb-5 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 font-mono text-xs text-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            Open research · speech AI for stuttering
-          </motion.p>
-          <motion.h1
-            {...rise(0.05)}
-            className="font-display text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-[3.7rem]"
-          >
-            Say it fluently.
+    <section id="top" aria-labelledby="hero-title">
+      <div className="mx-auto max-w-6xl px-6 pb-24 pt-14 text-center sm:pt-24">
+        <Reveal>
+          <p className="text-[13px] uppercase tracking-[0.18em] text-muted">Assistive speech research</p>
+          <h1 id="hero-title" className="serif mx-auto mt-7 max-w-4xl text-[56px] leading-[0.98] tracking-[-0.015em] sm:text-[88px] lg:text-[104px]">
+            Speak freely.
             <br />
-            <span className="block text-balance text-accent">Still sound like&nbsp;you.</span>
-          </motion.h1>
-          <motion.p {...rise(0.12)} className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
-            Fluency AI finds the repetitions, held sounds and blocks in a recording, fixes the words, and speaks them
-            again smoothly in the speaker&apos;s own voice.
-          </motion.p>
-          <motion.div {...rise(0.18)} className="mt-9 flex flex-wrap gap-3">
-            <a
-              href="#demo"
-              className="rounded-full bg-accent px-6 py-3 font-medium text-on-accent shadow-[0_8px_30px_-10px_var(--accent)] transition hover:brightness-110"
-            >
+            <em className="text-accent">Sound like yourself.</em>
+          </h1>
+          <p className="mx-auto mt-8 max-w-xl text-[18px] leading-[1.65] text-muted">
+            Fluency AI listens to a recording, gently removes repetitions, held sounds and pauses, and speaks the words
+            again in the speaker&rsquo;s own voice.
+          </p>
+          <div className="mt-10 flex flex-wrap items-center justify-center gap-x-8 gap-y-4">
+            <a href="#demo" className="rounded-full bg-fg px-7 py-3.5 text-[15px] text-bg transition-opacity hover:opacity-90">
               Try the demo
             </a>
-            <a href="#results" className="rounded-full border border-line bg-surface px-6 py-3 font-medium transition hover:border-fg/40">
-              See the research
+            <a href="#results" className="text-[15px] underline-offset-[6px] hover:underline">
+              See the research &rarr;
             </a>
-          </motion.div>
-          <motion.dl {...rise(0.24)} className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-line pt-6">
-            {[
-              ["19%→1%", "stuttered frames"],
-              ["0.745", "voice similarity"],
-              ["5.7%", "word error rate"],
-            ].map(([v, l]) => (
-              <div key={l}>
-                <dt className="sr-only">{l}</dt>
-                <dd className="whitespace-nowrap font-display text-xl font-semibold tracking-tight sm:text-2xl">{v}</dd>
-                <dd className="mt-1 text-xs text-muted">{l}</dd>
-              </div>
-            ))}
-          </motion.dl>
-        </div>
-
-        <motion.div
-          {...(reduce ? {} : { initial: { opacity: 0, scale: 0.97 }, animate: { opacity: 1, scale: 1 }, transition: { duration: 0.8, delay: 0.1 } })}
-          className="rounded-[28px] border border-line bg-surface p-6 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.35)] sm:p-8"
-        >
-          <div className="mb-6 flex items-center justify-between">
-            <span className="font-mono text-xs text-muted">How it sounds, in one picture</span>
-            <span className="rounded-full bg-accent-soft px-2.5 py-1 font-mono text-[11px] text-accent">illustration</span>
           </div>
-          <MorphWave />
-          <p className="mt-6 rounded-2xl bg-surface-2 p-4 text-[15px] leading-relaxed">
-            <span className="text-muted line-through decoration-rep decoration-2">I w- w- want to</span>{" "}
-            <span className="text-muted line-through decoration-pro decoration-2">sssay</span>{" "}
-            <span className="text-muted line-through decoration-int decoration-2">um</span> …
-            <span className="mx-2 text-accent">→</span>
-            <span className="font-medium">I want to say this.</span>
+        </Reveal>
+
+        <Reveal delay={0.3} className="mt-20 sm:mt-24">
+          <figure>
+            <HairStrokes accent="var(--accent)" className="h-24 w-full sm:h-28" />
+            <figcaption className="mt-5 flex justify-between border-t border-line pt-4 text-[13px] text-muted">
+              <span>Stuttered recording</span>
+              <span className="text-accent">Fluent, in the same voice</span>
+              <span className="sr-only">
+                Illustration: a waveform with repeated bursts, a held sound and a silent pause becomes an even, fluent
+                waveform.
+              </span>
+            </figcaption>
+          </figure>
+        </Reveal>
+
+        <Reveal delay={0.45}>
+          <ul className="mt-16 grid gap-5 text-left sm:grid-cols-3">
+            {STATS.map((s) => (
+              <li key={s.label} className="rounded-[20px] border border-line bg-surface p-7 shadow-soft">
+                <span aria-hidden="true" className="block h-[2px] w-7 rounded-full bg-accent" />
+                <p className="tabular mt-6 text-[48px] font-semibold leading-none tracking-[-0.03em] sm:text-[52px]">{s.value}</p>
+                <p className="mt-4 text-[15px] font-semibold">{s.label}</p>
+                <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted">{s.note}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-7 text-[13px] text-muted">
+            Evaluated on public LibriStutter speakers · full methods and limitations{" "}
+            <a href="#results" className="underline underline-offset-4">
+              below
+            </a>
+            .
           </p>
-        </motion.div>
+        </Reveal>
       </div>
     </section>
   );

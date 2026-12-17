@@ -1,4 +1,4 @@
-// Delicate waveform drawings for the hero variants. Pure SVG, no animation beyond a fade.
+// Delicate waveform drawings (thin strokes). Pure SVG, colours from CSS variables.
 
 type Seg = { h: number; fluent: boolean };
 
@@ -30,7 +30,7 @@ function strokes(): Seg[] {
 
 export function HairStrokes({
   accent,
-  grey = "#B9B6AE",
+  grey = "var(--wave)",
   height = 120,
   gap = 5,
   width = 1.25,
@@ -66,39 +66,6 @@ export function HairStrokes({
           />
         );
       })}
-    </svg>
-  );
-}
-
-/** A single continuous hairline: broken and halting on the left, a calm even wave on the right. */
-export function HairLine({ accent, grey = "#B3AFA6", className = "" }: { accent: string; grey?: string; className?: string }) {
-  const H = 100;
-  const mid = H / 2;
-  const pts = (from: number, to: number, f: (x: number) => number) => {
-    const p: string[] = [];
-    for (let x = from; x <= to; x += 1) p.push(`${x},${(mid - f(x)).toFixed(2)}`);
-    return p.join(" ");
-  };
-  // stuttered part 0..440
-  const stut = (x: number) => {
-    if (x < 150) {
-      const k = x % 50; // three repeated packets
-      return k < 34 ? 22 * Math.sin((k / 34) * Math.PI) * Math.sin(k * 0.9) : 0;
-    }
-    if (x < 260) return 12 * Math.sin(x * 0.7); // held sound: flat, even
-    if (x < 360) return 0; // block: silence
-    if (x < 400) return 8 * Math.sin(((x - 360) / 40) * Math.PI) * Math.sin(x * 0.8); // "um"
-    return 0;
-  };
-  const flu = (x: number) => {
-    const t = (x - 440) / 560;
-    const env = Math.sin(t * Math.PI) ** 0.7;
-    return 30 * env * Math.sin(x * 0.32) * (0.75 + 0.25 * Math.sin(x * 0.05));
-  };
-  return (
-    <svg viewBox={`0 0 1000 ${H}`} className={className} preserveAspectRatio="none" aria-hidden="true">
-      <polyline points={pts(0, 440, stut)} fill="none" stroke={grey} strokeWidth="1.25" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
-      <polyline points={pts(440, 1000, flu)} fill="none" stroke={accent} strokeWidth="1.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
     </svg>
   );
 }

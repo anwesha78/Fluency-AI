@@ -1,30 +1,40 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist, Geist_Mono } from "next/font/google";
+import { Instrument_Serif, Inter } from "next/font/google";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
-const body = Geist({ subsets: ["latin"], variable: "--font-body", display: "swap" });
-const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
+const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const description =
+  "Fluency AI finds stuttering in a recording, corrects the words and speaks them again fluently in the speaker's own voice. A final-year B.Tech project with open results.";
 
 export const metadata: Metadata = {
-  title: "Fluency AI: say it fluently, in your own voice",
-  description:
-    "Fluency AI detects stuttering in a recording, corrects the transcript and re-speaks it fluently in the speaker's own voice. A research project with open results.",
+  metadataBase: new URL(SITE),
+  title: "Fluency AI: speak freely, sound like yourself",
+  description,
+  openGraph: {
+    title: "Fluency AI: speak freely, sound like yourself",
+    description,
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "Fluency AI: speak freely, sound like yourself" }],
+    type: "website",
+  },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbfaf7" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0d12" },
+    { media: "(prefers-color-scheme: light)", color: "#faf9f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#12161c" },
   ],
 };
 
-// Set the theme class before paint to avoid a flash: saved choice, else the system setting.
-const themeScript = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}catch(e){}})()`;
+// Light by default. Dark only if the visitor chose it on this site before.
+const themeScript = `try{document.documentElement.classList.toggle('dark',localStorage.getItem('theme')==='dark')}catch(e){}`;
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} ${mono.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${serif.variable} ${body.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

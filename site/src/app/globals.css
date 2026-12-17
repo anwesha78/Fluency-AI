@@ -2,39 +2,34 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Fluency AI design tokens.
-   One accent ("ember"), warm paper light mode, ink dark mode.
-   Stutter-type colours are always paired with a text label / underline style, never colour alone. */
+/* Fluency AI: calm editorial design. Ivory paper, deep ink, one deep-teal accent.
+   Dark mode is a deep charcoal-navy, not black, with no glow. */
 :root {
-  --bg: #fbfaf7;
+  --bg: #faf9f6;
   --surface: #ffffff;
   --surface-2: #f3f1ec;
-  --line: #e4e1da;
-  --fg: #12141a;
-  --muted: #545b6b;
-  --accent: #c2410c;        /* text/buttons on light: 5.2:1 on --bg */
-  --accent-soft: #fde4d6;
+  --line: #e6e3dc;
+  --fg: #111111;
+  --muted: #5f5d58; /* 6.3:1 on --bg */
+  --accent: #1f5752; /* 8.4:1 on --bg */
+  --accent-soft: #e6efed;
   --on-accent: #ffffff;
-  --rep: #a16207;           /* repetition   */
-  --pro: #0369a1;           /* prolongation */
-  --blk: #6d28d9;           /* block        */
-  --int: #be185d;           /* interjection */
+  --wave: #b9b6ae;
+  --shadow: 0 1px 2px rgba(17, 17, 17, 0.04), 0 18px 40px -24px rgba(17, 17, 17, 0.16);
 }
 
 .dark {
-  --bg: #0b0d12;
-  --surface: #12151c;
-  --surface-2: #181c25;
-  --line: #262b37;
-  --fg: #eceef3;
-  --muted: #9aa3b5;
-  --accent: #ff7a45;        /* 7.4:1 on --bg */
-  --accent-soft: #2a1710;
-  --on-accent: #0b0d12;
-  --rep: #fbbf24;
-  --pro: #38bdf8;
-  --blk: #a78bfa;
-  --int: #f472b6;
+  --bg: #12161c;
+  --surface: #181d25;
+  --surface-2: #1d232c;
+  --line: #2a313b;
+  --fg: #ecebe6;
+  --muted: #a5a9b0; /* 7.6:1 on --bg */
+  --accent: #8cc3ba; /* 9.0:1 on --bg */
+  --accent-soft: #1d2d2d;
+  --on-accent: #0f1a19;
+  --wave: #4d5560;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 18px 40px -24px rgba(0, 0, 0, 0.6);
 }
 
 @theme inline {
@@ -47,17 +42,15 @@
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
-  --color-rep: var(--rep);
-  --color-pro: var(--pro);
-  --color-blk: var(--blk);
-  --color-int: var(--int);
+  --color-wave: var(--wave);
   --font-sans: var(--font-body);
-  --font-display: var(--font-display);
-  --font-mono: var(--font-mono);
+  --font-serif: var(--font-serif);
+  --shadow-soft: var(--shadow);
 }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
   color-scheme: light;
 }
 html.dark {
@@ -68,6 +61,14 @@ body {
   color: var(--fg);
   font-family: var(--font-body), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.serif {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 :focus-visible {
   outline: 2px solid var(--accent);
